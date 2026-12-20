@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n";
 import { useTheme } from "../theme/ThemeProvider";
+import { useCollections } from "../collections";
 import styles from "./Navbar.module.css";
 
 export default function Navbar() {
@@ -10,6 +11,7 @@ export default function Navbar() {
   const { t, lang, setLang } = useI18n();
   const { theme, toggleTheme } = useTheme();
   const [showContact, setShowContact] = useState(false);
+  const collectCount = useCollections().length;
 
   const isHome = location.pathname === "/";
   const isEcosystems = location.pathname.startsWith("/ecosystem");
@@ -40,6 +42,7 @@ export default function Navbar() {
           </button>
           <button className={linkCls(isCollections)} onClick={() => navigate("/collections")}>
             {t("nav.collections")}
+            {collectCount > 0 && <span className={styles.navCount}>{collectCount}</span>}
           </button>
         </div>
       </div>

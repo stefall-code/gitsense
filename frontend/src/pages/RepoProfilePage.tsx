@@ -6,6 +6,7 @@ import RepoCard from "../components/RepoCard";
 import EcosystemHeader from "../components/EcosystemHeader";
 import TechStackTree from "../components/TechStackTree";
 import TrendPanel from "../components/TrendPanel";
+import CollectButton from "../components/CollectButton";
 import { Button, Card, Badge, Skeleton, EmptyState, SectionTitle, Spinner } from "../components/ui";
 import { trackShare } from "../analytics";
 import { useI18n } from "../i18n";
@@ -175,9 +176,14 @@ export default function RepoProfilePage() {
         <Button variant="ghost" size="sm" onClick={() => navigate("/")}>
           ← {t("repo.newSearch")}
         </Button>
-        <Button variant="secondary" size="sm" onClick={handleShare}>
-          {shareMsg || `🔗 ${t("repo.share")}`}
-        </Button>
+        <div className={styles.navActions}>
+          {data?.repo && (
+            <CollectButton repo={data.repo} ecosystem={data.ecosystem?.name || undefined} />
+          )}
+          <Button variant="secondary" size="sm" onClick={handleShare}>
+            {shareMsg || `🔗 ${t("repo.share")}`}
+          </Button>
+        </div>
       </div>
 
       {/* Repo Header */}

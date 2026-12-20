@@ -100,6 +100,19 @@ const translations: Record<Lang, Record<string, string>> = {
     "ecoHeader.repos": "repos",
     "ecoHeader.subcategory": "Subcategory",
     "ecoHeader.viewAll": "View ecosystem →",
+
+    // Collections
+    "collect.title": "My Collections",
+    "collect.desc": "Saved repositories — stored locally in your browser.",
+    "collect.add": "Collect",
+    "collect.saved": "Saved",
+    "collect.remove": "Remove from collections",
+    "collect.clear": "Clear all",
+    "collect.clear.confirm": "Remove all collected repositories?",
+    "collect.addedAt": "Saved on",
+    "collect.empty.title": "No collections yet",
+    "collect.empty.desc": "Click the ☆ on any repository to save it here.",
+    "collect.empty.action": "Discover repositories",
   },
   zh: {
     // Nav
@@ -191,6 +204,19 @@ const translations: Record<Lang, Record<string, string>> = {
     "ecoHeader.repos": "个仓库",
     "ecoHeader.subcategory": "子分类",
     "ecoHeader.viewAll": "查看生态 →",
+
+    // Collections
+    "collect.title": "我的收藏",
+    "collect.desc": "收藏的仓库 — 保存在浏览器本地。",
+    "collect.add": "收藏",
+    "collect.saved": "已收藏",
+    "collect.remove": "取消收藏",
+    "collect.clear": "清空全部",
+    "collect.clear.confirm": "确定移除全部收藏吗？",
+    "collect.addedAt": "收藏于",
+    "collect.empty.title": "还没有收藏",
+    "collect.empty.desc": "点击任意仓库上的 ☆ 即可收藏到这里。",
+    "collect.empty.action": "去发现仓库",
 
     // Reasons (pattern-based translation)
     "reason.highSemantic": "高语义相似度 (embedding_score=${score})",

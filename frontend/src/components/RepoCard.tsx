@@ -3,6 +3,7 @@ import type { SimilarRepository, RecommendationFeatures } from "../types";
 import { trackRecommendationClick } from "../analytics";
 import { useI18n } from "../i18n";
 import { Card, Badge } from "./ui";
+import CollectButton from "./CollectButton";
 import styles from "./RepoCard.module.css";
 
 interface RepoCardProps {
@@ -60,6 +61,7 @@ export default function RepoCard({ item, rank, fromRepo }: RepoCardProps) {
             >
               ↗
             </a>
+            <CollectButton repo={repo} ecosystem={item.ecosystem} iconOnly />
           </div>
           <p className={styles.desc}>{repo.description || "No description"}</p>
           <div className={styles.metaRow}>
