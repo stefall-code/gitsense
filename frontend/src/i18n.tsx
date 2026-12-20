@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 type Lang = "en" | "zh";
 
@@ -20,8 +20,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "nav.theme": "Toggle theme",
     "nav.explorer": "Explorer",
     "nav.collections": "Collections",
-    "coming.title": "Coming soon",
-    "coming.desc": "This feature is on the way.",
 
     // Search Page
     "search.title": "GitSense",
@@ -69,6 +67,8 @@ const translations: Record<Lang, Record<string, string>> = {
     "repo.viewGithub": "View on GitHub",
     "repo.noSimilar": "No similar repositories found yet",
     "repo.noSimilar.hint": "Try exploring the ecosystem above, or search for another repo",
+    "repo.noDescription": "No description",
+    "result.redirecting": "Redirecting…",
 
     // Ecosystem List
     "ecoList.title": "All Ecosystems",
@@ -76,6 +76,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "ecoList.loading": "Loading ecosystems...",
     "ecoList.repos": "repos",
     "ecoList.categories": "categories",
+    "ecoList.empty": "No ecosystems available yet",
 
     // Ecosystem Detail
     "ecoDetail.back": "All Ecosystems",
@@ -172,8 +173,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "nav.theme": "切换主题",
     "nav.explorer": "探索",
     "nav.collections": "收藏",
-    "coming.title": "即将上线",
-    "coming.desc": "该功能正在开发中。",
 
     // Search Page
     "search.title": "GitSense",
@@ -221,6 +220,8 @@ const translations: Record<Lang, Record<string, string>> = {
     "repo.viewGithub": "在 GitHub 查看",
     "repo.noSimilar": "暂未找到相似仓库",
     "repo.noSimilar.hint": "试试浏览上方的生态，或搜索其他仓库",
+    "repo.noDescription": "暂无描述",
+    "result.redirecting": "正在跳转…",
 
     // Ecosystem List
     "ecoList.title": "全部生态",
@@ -228,6 +229,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "ecoList.loading": "加载生态列表...",
     "ecoList.repos": "个仓库",
     "ecoList.categories": "个分类",
+    "ecoList.empty": "暂无生态数据",
 
     // Ecosystem Detail
     "ecoDetail.back": "全部生态",
@@ -355,6 +357,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const saved = localStorage.getItem("gitsense-lang");
     return (saved === "zh" || saved === "en") ? saved : "en";
   });
+
+  // 同步 <html lang>，利于无障碍与 SEO
+  useEffect(() => {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  }, [lang]);
 
   const handleSetLang = (l: Lang) => {
     setLang(l);

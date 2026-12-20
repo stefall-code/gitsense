@@ -29,7 +29,7 @@ const FEATURE_DEFS: { key: keyof RecommendationFeatures; label: string }[] = [
 
 export default function RepoCard({ item, rank, fromRepo }: RepoCardProps) {
   const repo = item.repository;
-  const { tr } = useI18n();
+  const { t, tr } = useI18n();
 
   const handleClick = () => {
     trackRecommendationClick(repo.full_name, fromRepo || "", rank);
@@ -63,7 +63,7 @@ export default function RepoCard({ item, rank, fromRepo }: RepoCardProps) {
             </a>
             <CollectButton repo={repo} ecosystem={item.ecosystem} iconOnly />
           </div>
-          <p className={styles.desc}>{repo.description || "No description"}</p>
+          <p className={styles.desc}>{repo.description || t("repo.noDescription")}</p>
           <div className={styles.metaRow}>
             {repo.stars > 0 && (
               <span className={styles.stars}>★ {repo.stars.toLocaleString()}</span>

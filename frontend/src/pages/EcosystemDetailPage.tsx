@@ -79,7 +79,19 @@ export default function EcosystemDetailPage() {
     );
   }
 
-  if (!data) return null;
+  if (!data) {
+    return (
+      <div className={styles.statePage}>
+        <EmptyState
+          icon="🌱"
+          title={t("ecoList.empty")}
+          action={
+            <Button onClick={() => navigate("/ecosystems")}>{t("ecoDetail.back")}</Button>
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>

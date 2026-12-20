@@ -69,6 +69,7 @@ function EcoMap({
   ecos: EcosystemSummary[];
   onOpen: (name: string) => void;
 }) {
+  const { t } = useI18n();
   const bubbles = useMemo(() => layoutBubbles(ecos), [ecos]);
   return (
     <svg
@@ -92,7 +93,7 @@ function EcoMap({
           }}
         >
           <title>
-            {`${eco.name} — ${eco.repo_count.toLocaleString()} repos · ${eco.trend}`}
+            {`${eco.name} — ${eco.repo_count.toLocaleString()} ${t("ecoList.repos")} · ${t(`trend.${eco.trend}`)}`}
           </title>
           <circle cx={x} cy={y} r={r} />
           {r >= 34 && (

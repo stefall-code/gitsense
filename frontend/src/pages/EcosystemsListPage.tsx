@@ -56,6 +56,14 @@ export default function EcosystemsListPage() {
     );
   }
 
+  if (ecosystems.length === 0) {
+    return (
+      <div className={styles.statePage}>
+        <EmptyState icon="🌱" title={t("ecoList.empty")} />
+      </div>
+    );
+  }
+
   return (
     <div className={styles.page}>
       <h1 className={styles.title}>{t("ecoList.title")}</h1>

@@ -79,3 +79,14 @@
   margin: 0 auto;
   padding: var(--space-7) var(--space-5);
 }
+
+@media (max-width: 480px) {
+  .page {
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+
+  .grid,
+  .skeletonGrid {
+    grid-template-columns: 1fr;
+  }
+}
