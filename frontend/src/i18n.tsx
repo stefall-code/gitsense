@@ -86,6 +86,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "ecoDetail.topRepos": "Top Repositories",
 
     // Tech Stack
+    "stack.title": "Tech Stack",
     "stack.top": "Top",
     "stack.trending": "Trending",
 
@@ -176,6 +177,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "ecoDetail.topRepos": "热门仓库",
 
     // Tech Stack
+    "stack.title": "技术栈",
     "stack.top": "热门",
     "stack.trending": "趋势",
 

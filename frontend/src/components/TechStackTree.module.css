@@ -1,0 +1,135 @@
+/* 技术栈树 */
+.category {
+  border-bottom: 1px solid var(--border);
+}
+
+.category:last-child {
+  border-bottom: none;
+}
+
+.catButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: var(--space-3) var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+  border-radius: var(--radius-sm);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.catButton:hover {
+  background: var(--surface-2);
+}
+
+.chevron {
+  font-size: 10px;
+  color: var(--text-faint);
+  display: inline-block;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+.catCount {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  font-weight: 500;
+  font-family: var(--font-mono);
+}
+
+.repoList {
+  padding-bottom: var(--space-2);
+  animation: gs-fade-in var(--dur-base) var(--ease-out) both;
+}
+
+.repoItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px var(--space-1) 6px var(--space-5);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.repoItem:hover {
+  background: var(--surface-2);
+}
+
+.repoMain {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.repoName {
+  color: var(--text);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.repoItem:hover .repoName {
+  color: var(--accent);
+}
+
+.repoLang {
+  font-size: 11px;
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.repoMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.stars {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.trendUp {
+  color: var(--success);
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.trendDown {
+  color: var(--danger);
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.trendFlat {
+  color: var(--text-faint);
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.trending {
+  padding: var(--space-1) var(--space-1) var(--space-2) var(--space-5);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.trendingLabel {
+  color: var(--success);
+  font-weight: 600;
+}

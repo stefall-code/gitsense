@@ -1,0 +1,164 @@
+/* 生态详情页 */
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-8);
+}
+
+.back {
+  margin-bottom: var(--space-4);
+}
+
+.header {
+  margin-bottom: var(--space-4);
+  animation: gs-fade-up var(--dur-slow) var(--ease-out) both;
+}
+
+.headRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-1);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+  margin: 0;
+}
+
+.meta {
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+  animation: gs-fade-up var(--dur-slow) var(--ease-out) both;
+  animation-delay: 60ms;
+}
+
+.statLabel {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  margin-bottom: var(--space-1);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.statValue {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+
+.section {
+  margin-bottom: var(--space-5);
+  animation: gs-fade-up var(--dur-slow) var(--ease-out) both;
+  animation-delay: 120ms;
+}
+
+.repoList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.repoItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+  animation: gs-fade-up var(--dur-slow) var(--ease-out) both;
+}
+
+.repoItem:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.repoMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.repoName {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.repoItem:hover .repoName {
+  color: var(--accent);
+}
+
+.repoDesc {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
+.repoMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.repoLang {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.stars {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.skeletonStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.statePage {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-5);
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+
+  .repoLang {
+    display: none;
+  }
+}

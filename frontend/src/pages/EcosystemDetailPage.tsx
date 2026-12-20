@@ -1,53 +1,31 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { getEcosystem } from "../api";
 import type { EcosystemDetail as EcosystemDetailType, StackRepo } from "../types";
 import TechStackTree from "../components/TechStackTree";
+import TrendBadge from "../components/TrendBadge";
+import { Button, Card, Skeleton, EmptyState, SectionTitle } from "../components/ui";
 import { useI18n } from "../i18n";
+import styles from "./EcosystemDetailPage.module.css";
 
-function RepoItem({ repo, onClick }: { repo: StackRepo; onClick: () => void }) {
-  const trendColor =
-    repo.trend === "rising" ? "#16a34a" : repo.trend === "declining" ? "#dc2626" : "#6b7280";
-  const trendBg =
-    repo.trend === "rising" ? "#dcfce7" : repo.trend === "declining" ? "#fee2e2" : "#f3f4f6";
-  const trendIcon = repo.trend === "rising" ? "↑" : repo.trend === "declining" ? "↓" : "→";
-
+function RepoItem({ repo, index }: { repo: StackRepo; index: number }) {
+  const [owner, name] = repo.full_name.split("/");
   return (
-    <div
-      onClick={onClick}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "10px 16px",
-        background: "#fff",
-        border: "1px solid #e5e7eb",
-        borderRadius: 8,
-        marginBottom: 8,
-        cursor: "pointer",
-        transition: "border-color 0.2s, box-shadow 0.2s",
-      }}
-      onMouseEnter={(e) => { e.currentTarget.style.borderColor = "#93c5fd"; e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.06)"; }}
-      onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#e5e7eb"; e.currentTarget.style.boxShadow = "none"; }}
+    <Link
+      to={`/r/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`}
+      className={styles.repoItem}
+      style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}
     >
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: "#111827", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {repo.full_name}
-        </div>
-        {repo.description && (
-          <div style={{ fontSize: 12, color: "#6b7280", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}>
-            {repo.description}
-          </div>
-        )}
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-        {repo.language && (
-          <span style={{ fontSize: 11, color: "#9ca3af" }}>{repo.language}</span>
-        )}
-        <span style={{ fontSize: 12, color: "#6b7280" }}>★ {repo.stars.toLocaleString()}</span>
-        <span style={{ fontSize: 12, color: trendColor, fontWeight: 600, background: trendBg, padding: "1px 6px", borderRadius: 6 }}>{trendIcon}</span>
-      </div>
-    </div>
+      <span className={styles.repoMain}>
+        <span className={styles.repoName}>{repo.full_name}</span>
+        {repo.description && <span className={styles.repoDesc}>{repo.description}</span>}
+      </span>
+      <span className={styles.repoMeta}>
+        {repo.language && <span className={styles.repoLang}>{repo.language}</span>}
+        <span className={styles.stars}>★ {repo.stars.toLocaleString()}</span>
+        <TrendBadge trend={repo.trend} showLabel={false} />
+      </span>
+    </Link>
   );
 }
 
@@ -66,6 +44,7 @@ export default function EcosystemDetailPage() {
     }
 
     setLoading(true);
+    setError("");
     getEcosystem(name)
       .then(setData)
       .catch((err) => setError(err.message))
@@ -74,103 +53,88 @@ export default function EcosystemDetailPage() {
 
   if (loading) {
     return (
-      <div style={{ maxWidth: 720, margin: "0 auto", padding: "32px 20px", textAlign: "center", color: "#9ca3af" }}>
-        {t("ecoDetail.loading")}
+      <div className={styles.page}>
+        <div className={styles.skeletonStack}>
+          <Skeleton height={36} width="45%" />
+          <Skeleton height={90} radius={16} />
+          <Skeleton height={200} radius={16} />
+          <Skeleton height={160} radius={16} />
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div style={{ maxWidth: 720, margin: "0 auto", padding: "32px 20px" }}>
-        <div style={{ padding: 16, background: "#fef2f2", borderRadius: 8, color: "#dc2626", fontSize: 14 }}>
-          {error}
-        </div>
+      <div className={styles.statePage}>
+        <EmptyState
+          icon="⚠️"
+          title={t("repo.error.title")}
+          desc={error}
+          action={
+            <Button onClick={() => navigate("/ecosystems")}>{t("ecoDetail.back")}</Button>
+          }
+        />
       </div>
     );
   }
 
   if (!data) return null;
 
-  const trendColor =
-    data.trend === "rising" ? "#16a34a" : data.trend === "declining" ? "#dc2626" : "#6b7280";
-  const trendBg =
-    data.trend === "rising" ? "#dcfce7" : data.trend === "declining" ? "#fee2e2" : "#f3f4f6";
-  const trendIcon = data.trend === "rising" ? "↑" : data.trend === "declining" ? "↓" : "→";
-  const trendLabel = data.trend === "rising" ? t("trend.rising") : data.trend === "declining" ? t("trend.declining") : t("trend.stable");
-
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: "32px 20px" }}>
-      {/* Header */}
-      <div style={{ marginBottom: 24 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: "#1e40af", margin: 0 }}>
-            {data.name}
-          </h1>
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              color: trendColor,
-              background: trendBg,
-              padding: "4px 10px",
-              borderRadius: 10,
-            }}
-          >
-            {trendIcon} {trendLabel}
-          </span>
-        </div>
-        <div style={{ fontSize: 14, color: "#6b7280" }}>
-          {data.repo_count} {t("ecoList.repos")} · {data.categories.length} {t("ecoList.categories")}
-        </div>
+    <div className={styles.page}>
+      <div className={styles.back}>
+        <Button variant="ghost" size="sm" onClick={() => navigate("/ecosystems")}>
+          ← {t("ecoDetail.back")}
+        </Button>
       </div>
 
-      {/* Overview */}
-      <div
-        style={{
-          background: "#f9fafb",
-          border: "1px solid #e5e7eb",
-          borderRadius: 10,
-          padding: "16px 20px",
-          marginBottom: 24,
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
-          gap: 16,
-        }}
-      >
+      {/* Header */}
+      <Card className={styles.header}>
+        <div className={styles.headRow}>
+          <h1 className={styles.title}>{data.name}</h1>
+          <TrendBadge trend={data.trend} />
+        </div>
+        <div className={styles.meta}>
+          {data.repo_count.toLocaleString()} {t("ecoList.repos")} ·{" "}
+          {data.categories.length} {t("ecoList.categories")}
+        </div>
+      </Card>
+
+      {/* Stats */}
+      <Card className={styles.stats}>
         <div>
-          <div style={{ fontSize: 12, color: "#9ca3af", marginBottom: 4 }}>{t("ecoDetail.trendScore")}</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: "#111827" }}>
-            {data.trend_score.toFixed(2)}
-          </div>
+          <div className={styles.statLabel}>{t("ecoDetail.trendScore")}</div>
+          <div className={styles.statValue}>{data.trend_score.toFixed(2)}</div>
         </div>
         <div>
-          <div style={{ fontSize: 12, color: "#9ca3af", marginBottom: 4 }}>{t("ecoDetail.growthRate")}</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: "#111827" }}>
-            {data.growth_rate.toFixed(2)}x
-          </div>
+          <div className={styles.statLabel}>{t("ecoDetail.growthRate")}</div>
+          <div className={styles.statValue}>{data.growth_rate.toFixed(2)}x</div>
         </div>
         <div>
-          <div style={{ fontSize: 12, color: "#9ca3af", marginBottom: 4 }}>{t("ecoDetail.categories")}</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: "#111827" }}>
-            {data.categories.length}
-          </div>
+          <div className={styles.statLabel}>{t("ecoDetail.categories")}</div>
+          <div className={styles.statValue}>{data.categories.length}</div>
         </div>
-      </div>
+      </Card>
 
       {/* Technology Stack */}
-      <TechStackTree stack={{ ecosystem: data.name, categories: data.categories }} />
+      {data.categories.length > 0 && (
+        <div className={styles.section}>
+          <Card>
+            <TechStackTree stack={{ ecosystem: data.name, categories: data.categories }} />
+          </Card>
+        </div>
+      )}
 
       {/* Top Repos */}
       {data.top_repos.length > 0 && (
-        <div style={{ marginTop: 24 }}>
-          <h3 style={{ fontSize: 16, fontWeight: 700, color: "#111827", marginBottom: 12 }}>
-            {t("ecoDetail.topRepos")}
-          </h3>
-          {data.top_repos.map((repo) => {
-            const [owner, name] = repo.full_name.split("/");
-            return <RepoItem key={repo.full_name} repo={repo} onClick={() => navigate(`/r/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`)} />;
-          })}
+        <div className={styles.section}>
+          <SectionTitle count={data.top_repos.length}>{t("ecoDetail.topRepos")}</SectionTitle>
+          <div className={styles.repoList}>
+            {data.top_repos.map((repo, i) => (
+              <RepoItem key={repo.full_name} repo={repo} index={i} />
+            ))}
+          </div>
         </div>
       )}
     </div>

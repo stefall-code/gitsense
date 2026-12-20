@@ -1,0 +1,39 @@
+/* 生态趋势面板 */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--success-soft);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  padding: 4px 12px;
+  font-size: var(--text-sm);
+  color: var(--success);
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+  animation: gs-fade-up var(--dur-slow) var(--ease-out) both;
+}
+
+.chip:hover {
+  border-color: var(--success);
+  transform: translateY(-1px);
+}
+
+.chipArrow {
+  font-weight: 700;
+}
+
+.chipStars {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-family: var(--font-mono);
+}

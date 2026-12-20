@@ -1,4 +1,8 @@
+import { Link } from "react-router-dom";
 import type { StackRepo } from "../types";
+import { SectionTitle } from "./ui";
+import { useI18n } from "../i18n";
+import styles from "./TrendPanel.module.css";
 
 interface Props {
   repos: StackRepo[];
@@ -6,34 +10,30 @@ interface Props {
 }
 
 export default function TrendPanel({ repos, ecosystemName }: Props) {
+  const { t } = useI18n();
   if (repos.length === 0) return null;
 
   return (
-    <div style={{ marginBottom: 20 }}>
-      <h3 style={{ fontSize: 16, fontWeight: 700, color: "#111827", marginBottom: 12 }}>
-        🔥 Trending in {ecosystemName}
-      </h3>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {repos.map((repo) => (
-          <span
-            key={repo.full_name}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              background: "#f0fdf4",
-              border: "1px solid #bbf7d0",
-              borderRadius: 16,
-              padding: "4px 12px",
-              fontSize: 13,
-              color: "#166534",
-              fontWeight: 500,
-            }}
-          >
-            ↑ {repo.full_name.split("/")[1]}
-            <span style={{ fontSize: 11, color: "#6b7280" }}>★{repo.stars.toLocaleString()}</span>
-          </span>
-        ))}
+    <div>
+      <SectionTitle>
+        🔥 {t("trend.title")} {ecosystemName}
+      </SectionTitle>
+      <div className={styles.chips}>
+        {repos.map((repo, i) => {
+          const [owner, name] = repo.full_name.split("/");
+          return (
+            <Link
+              key={repo.full_name}
+              to={`/r/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`}
+              className={styles.chip}
+              style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
+            >
+              <span className={styles.chipArrow}>↑</span>
+              {name}
+              <span className={styles.chipStars}>★{repo.stars.toLocaleString()}</span>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );
