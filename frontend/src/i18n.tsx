@@ -65,6 +65,8 @@ const translations: Record<Lang, Record<string, string>> = {
     "repo.share.failed": "Failed to copy",
     "repo.noEcosystem": "Ecosystem not yet classified for this repo",
     "repo.similar": "similar repositories",
+    "repo.similarTitle": "Similar repositories",
+    "repo.viewGithub": "View on GitHub",
     "repo.noSimilar": "No similar repositories found yet",
     "repo.noSimilar.hint": "Try exploring the ecosystem above, or search for another repo",
 
@@ -153,6 +155,8 @@ const translations: Record<Lang, Record<string, string>> = {
     "repo.share.failed": "复制失败",
     "repo.noEcosystem": "该仓库尚未分类到任何生态",
     "repo.similar": "个相似仓库",
+    "repo.similarTitle": "相似仓库推荐",
+    "repo.viewGithub": "在 GitHub 查看",
     "repo.noSimilar": "暂未找到相似仓库",
     "repo.noSimilar.hint": "试试浏览上方的生态，或搜索其他仓库",
 

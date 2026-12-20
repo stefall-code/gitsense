@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
+import { EmptyState, Spinner } from "../components/ui";
 
+// 旧版 /result?owner=&repo= 兼容入口 — 重定向到 /r/:owner/:repo
 export default function ResultPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -15,9 +17,5 @@ export default function ResultPage() {
     }
   }, [owner, repo, navigate]);
 
-  return (
-    <div style={{ textAlign: "center", padding: 80, color: "#9ca3af" }}>
-      Redirecting...
-    </div>
-  );
+  return <EmptyState icon={<Spinner size={28} />} title="Redirecting..." />;
 }
