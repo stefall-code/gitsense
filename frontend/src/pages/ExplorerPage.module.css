@@ -1,0 +1,347 @@
+/* 生态探索页 */
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-8);
+  animation: gs-fade-in var(--dur-base) var(--ease-out);
+}
+
+.statePage {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-5);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--space-2);
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: var(--text-base);
+  margin: 0 0 var(--space-5);
+}
+
+/* 工具栏 */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-5);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 200px;
+}
+
+.sortSelect {
+  height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.sortSelect:hover {
+  border-color: var(--border-strong);
+}
+
+.sortSelect:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+.viewToggle,
+.windowToggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.viewBtn,
+.viewActive {
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.viewBtn:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.viewActive {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.viewBtn:focus-visible,
+.viewActive:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: -2px;
+}
+
+/* 生态卡片 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+
+.skeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.card {
+  cursor: pointer;
+  animation: gs-fade-up var(--dur-slow) var(--ease-out) both;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.name {
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.meta {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.scoreValue {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+/* 图谱视图 */
+.mapCard {
+  overflow: hidden;
+  animation: gs-fade-up var(--dur-slow) var(--ease-out) both;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bubble {
+  cursor: pointer;
+}
+
+.bubble circle {
+  fill-opacity: 0.16;
+  stroke-width: 1.5;
+  transition: fill-opacity var(--dur-fast) var(--ease-out),
+    stroke-width var(--dur-fast) var(--ease-out);
+}
+
+.bubble:hover circle,
+.bubble:focus-visible circle {
+  fill-opacity: 0.32;
+  stroke-width: 2.5;
+}
+
+.bubble:focus-visible {
+  outline: none;
+}
+
+.bubbleRising circle {
+  fill: var(--success);
+  stroke: var(--success);
+}
+
+.bubbleStable circle {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.bubbleDeclining circle {
+  fill: var(--danger);
+  stroke: var(--danger);
+}
+
+.bubbleLabel {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.bubbleCount {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.mapHint {
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  text-align: center;
+}
+
+/* 趋势看板 */
+.trendsSection {
+  margin-top: var(--space-7);
+}
+
+.trendGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.panelTitle {
+  font-size: var(--text-base);
+  font-weight: 700;
+  margin-bottom: var(--space-3);
+}
+
+.panelEmpty {
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+  padding: var(--space-4) 0;
+  text-align: center;
+}
+
+.trendList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.trendRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+
+.trendRow:last-child {
+  border-bottom: none;
+}
+
+.rank {
+  width: 22px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  text-align: right;
+}
+
+.trendName {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trendLink {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.trendLink:hover {
+  color: var(--accent);
+}
+
+.newCount {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.growth {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--success);
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+
+  .trendGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .newCount {
+    display: none;
+  }
+
+  .toolbar {
+    gap: var(--space-2);
+  }
+}
