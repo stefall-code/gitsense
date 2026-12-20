@@ -17,9 +17,15 @@ const translations: Record<Lang, Record<string, string>> = {
     "nav.lang": "中文",
     "nav.contact": "Contact",
     "nav.email": "Email",
+    "nav.theme": "Toggle theme",
+    "nav.explorer": "Explorer",
+    "nav.collections": "Collections",
+    "coming.title": "Coming soon",
+    "coming.desc": "This feature is on the way.",
 
     // Search Page
     "search.title": "GitSense",
+    "search.badge": "Open-source ecosystem discovery",
     "search.subtitle1": "GitHub Search tells you what exists.",
     "search.subtitle2": "GitSense tells you what to use.",
     "search.placeholder": "Enter a GitHub repo — e.g. facebook/react",
@@ -99,9 +105,15 @@ const translations: Record<Lang, Record<string, string>> = {
     "nav.lang": "EN",
     "nav.contact": "联系开发者",
     "nav.email": "邮箱",
+    "nav.theme": "切换主题",
+    "nav.explorer": "探索",
+    "nav.collections": "收藏",
+    "coming.title": "即将上线",
+    "coming.desc": "该功能正在开发中。",
 
     // Search Page
     "search.title": "GitSense",
+    "search.badge": "开源生态发现引擎",
     "search.subtitle1": "GitHub 搜索告诉你有什么。",
     "search.subtitle2": "GitSense 告诉你该用什么。",
     "search.placeholder": "输入 GitHub 仓库 — 例如 facebook/react",

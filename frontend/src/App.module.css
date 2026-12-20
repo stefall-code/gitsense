@@ -1,0 +1,28 @@
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  transition: background var(--dur-base) var(--ease-out);
+}
+
+.main {
+  flex: 1;
+}
+
+.footer {
+  padding: var(--space-4) 20px;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  background: var(--bg);
+}
+
+.footer a {
+  color: var(--text-faint);
+  text-decoration: none;
+}
+
+.footer a:hover {
+  color: var(--text-muted);
+}

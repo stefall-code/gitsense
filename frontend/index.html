@@ -4,7 +4,20 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="GitSense — GitHub Search tells you what exists. GitSense tells you what to use. Discover open-source ecosystems." />
     <title>GitSense - Discover Open Source Ecosystems</title>
+    <script>
+      // 首屏前确定主题，避免闪烁
+      (function () {
+        try {
+          var saved = localStorage.getItem("gitsense-theme");
+          var theme = saved === "light" || saved === "dark"
+            ? saved
+            : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
