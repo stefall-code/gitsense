@@ -180,6 +180,13 @@ export default function RepoProfilePage() {
           {data?.repo && (
             <CollectButton repo={data.repo} ecosystem={data.ecosystem?.name || undefined} />
           )}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate(`/compare?repos=${owner}/${repo}`)}
+          >
+            ⇄ {t("compare.button")}
+          </Button>
           <Button variant="secondary" size="sm" onClick={handleShare}>
             {shareMsg || `🔗 ${t("repo.share")}`}
           </Button>

@@ -41,9 +41,24 @@ export default function CollectionsPage() {
         <SectionTitle
           count={items.length}
           right={
-            <Button variant="ghost" size="sm" onClick={handleClear}>
-              {t("collect.clear")}
-            </Button>
+            <div className={styles.headerActions}>
+              {items.length >= 2 && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    navigate(
+                      `/compare?repos=${items.slice(0, 4).map((i) => i.full_name).join(",")}`
+                    )
+                  }
+                >
+                  ⇄ {t("compare.button")}
+                </Button>
+              )}
+              <Button variant="ghost" size="sm" onClick={handleClear}>
+                {t("collect.clear")}
+              </Button>
+            </div>
           }
         >
           {t("collect.title")}

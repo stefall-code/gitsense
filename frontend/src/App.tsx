@@ -8,6 +8,7 @@ import EcosystemsListPage from "./pages/EcosystemsListPage";
 import EcosystemDetailPage from "./pages/EcosystemDetailPage";
 import RepoProfilePage from "./pages/RepoProfilePage";
 import CollectionsPage from "./pages/CollectionsPage";
+import ComparePage from "./pages/ComparePage";
 import ExplorerPage from "./pages/ExplorerPage";
 import styles from "./App.module.css";
 
@@ -26,6 +27,7 @@ export default function App() {
                 <Route path="/ecosystems" element={<EcosystemsListPage />} />
                 <Route path="/ecosystem/:name" element={<EcosystemDetailPage />} />
                 <Route path="/collections" element={<CollectionsPage />} />
+                <Route path="/compare" element={<ComparePage />} />
                 <Route path="/explorer" element={<ExplorerPage />} />
               </Routes>
             </main>

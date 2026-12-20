@@ -1,0 +1,257 @@
+/* 仓库对比页 */
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-8);
+  animation: gs-fade-in var(--dur-base) var(--ease-out);
+}
+
+.header {
+  margin-bottom: var(--space-4);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--space-1);
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: var(--text-base);
+  margin: 0;
+}
+
+.addRow {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 560px;
+}
+
+.addInput {
+  flex: 1;
+}
+
+.inputErr {
+  color: var(--danger);
+  font-size: var(--text-sm);
+  margin: var(--space-2) 0 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 4px 6px 4px 12px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+
+.chipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  color: inherit;
+  cursor: pointer;
+  font-size: var(--text-base);
+  line-height: 1;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.chipRemove:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.chipRemove:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 1px;
+}
+
+.tableCard {
+  overflow: hidden;
+  animation: gs-fade-up var(--dur-slow) var(--ease-out) both;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+}
+
+.table th,
+.table td {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.labelCol {
+  width: 120px;
+}
+
+.repoCol {
+  min-width: 200px;
+}
+
+.colHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.colTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.colTitle {
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  word-break: break-all;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.colTitle:hover {
+  color: var(--accent);
+}
+
+.extLink {
+  color: var(--text-faint);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.extLink:hover {
+  color: var(--accent);
+}
+
+.colStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 400;
+}
+
+.statusText {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.statusErr {
+  font-size: var(--text-xs);
+  color: var(--danger);
+}
+
+.retryBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.retryBtn:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+.rowLabel {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.stars {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.dash {
+  color: var(--text-faint);
+}
+
+.ecoLink {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.ecoLink:hover {
+  text-decoration: underline;
+}
+
+.topicList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hint {
+  margin: var(--space-3) 0 0;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.loadingBar {
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: var(--space-4) var(--space-4) var(--space-7);
+  }
+  .title {
+    font-size: var(--text-xl);
+  }
+  .addRow {
+    max-width: none;
+  }
+}
