@@ -132,3 +132,10 @@ export interface TrendingResponse {
   window: string;
   trending: TrendingRepo[];
 }
+
+export interface StatsResponse {
+  repos: number;
+  topics: number;
+  ecosystems: number;
+  connections: number;
+}

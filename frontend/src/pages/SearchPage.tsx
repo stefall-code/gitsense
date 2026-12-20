@@ -1,16 +1,32 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { parseRepoInput } from "../api";
+import { parseRepoInput, getStats } from "../api";
+import type { StatsResponse } from "../types";
 import { trackSearch } from "../analytics";
 import { useI18n } from "../i18n";
 import { Button, Input } from "../components/ui";
 import styles from "./SearchPage.module.css";
 
+// 12345 → "12.3K"，28 → "28"
+function formatCount(n: number): string {
+  if (n >= 1000) {
+    const k = n / 1000;
+    return `${k >= 100 ? Math.round(k) : k.toFixed(1).replace(/\.0$/, "")}K`;
+  }
+  return String(n);
+}
+
 export default function SearchPage() {
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
+  const [stats, setStats] = useState<StatsResponse | null>(null);
   const navigate = useNavigate();
   const { t } = useI18n();
+
+  // 真实统计来自后端 /stats；失败时静默隐藏统计行
+  useEffect(() => {
+    getStats().then(setStats).catch(() => {});
+  }, []);
 
   const DEMOS = [
     {
@@ -103,15 +119,17 @@ export default function SearchPage() {
         </div>
       </div>
 
-      {/* 统计 Footer */}
-      <div className={styles.stats}>
-        <div className={styles.statsRow}>
-          <span><strong>105K+</strong> {t("search.stats.repos")}</span>
-          <span><strong>125K+</strong> {t("search.stats.topics")}</span>
-          <span><strong>28</strong> {t("search.stats.ecosystems")}</span>
-          <span><strong>28K+</strong> {t("search.stats.connections")}</span>
+      {/* 统计 Footer — 真实数据 */}
+      {stats && (
+        <div className={styles.stats}>
+          <div className={styles.statsRow}>
+            <span><strong>{formatCount(stats.repos)}</strong> {t("search.stats.repos")}</span>
+            <span><strong>{formatCount(stats.topics)}</strong> {t("search.stats.topics")}</span>
+            <span><strong>{stats.ecosystems}</strong> {t("search.stats.ecosystems")}</span>
+            <span><strong>{formatCount(stats.connections)}</strong> {t("search.stats.connections")}</span>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

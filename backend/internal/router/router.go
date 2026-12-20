@@ -25,12 +25,14 @@ func Setup(
 	autoEcoHandler *handler.AutoEcosystemHandler,
 	analyticsHandler *handler.AnalyticsHandler,
 	cacheStatsHandler *handler.CacheStatsHandler,
+	statsHandler *handler.StatsHandler,
 	adminToken string,
 ) {
 	api := engine.Group("/api/v1")
 	{
 		api.POST("/search", searchHandler.Search)
 		api.GET("/health", healthHandler.Health)
+		api.GET("/stats", statsHandler.GetStats)
 		api.GET("/search/similar", searchSimilarHandler.SearchSimilar)
 
 		repos := api.Group("/repos")

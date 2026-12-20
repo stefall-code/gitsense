@@ -159,10 +159,13 @@ func main() {
 	// --- 初始化 Cache Stats Handler ---
 	cacheStatsHandler := handler.NewCacheStatsHandler(cacheClient)
 
+	// --- 初始化公开统计 Handler ---
+	statsHandler := handler.NewStatsHandler(store.Pool())
+
 	healthHandler.SetDBHealthy(store.Ping(ctx) == nil)
 
 	engine := gin.Default()
-	router.Setup(engine, searchHandler, repoHandler, recHandler, ecoHandler, healthHandler, adminHandler, searchSimilarHandler, graphHandler, trendHandler, bootstrapHandler, auditHandler, discoveryHandler, autoEcoHandler, analyticsHandler, cacheStatsHandler, cfg.Server.AdminToken)
+	router.Setup(engine, searchHandler, repoHandler, recHandler, ecoHandler, healthHandler, adminHandler, searchSimilarHandler, graphHandler, trendHandler, bootstrapHandler, auditHandler, discoveryHandler, autoEcoHandler, analyticsHandler, cacheStatsHandler, statsHandler, cfg.Server.AdminToken)
 
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%s", cfg.Server.Port),

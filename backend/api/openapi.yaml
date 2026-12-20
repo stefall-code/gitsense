@@ -152,6 +152,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /stats:
+    get:
+      summary: 公开统计数据（首页展示，10 分钟服务端缓存）
+      operationId: stats
+      responses:
+        '200':
+          description: 仓库/话题/生态/连接数量统计
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  repos:
+                    type: integer
+                    description: 已收录仓库数
+                  topics:
+                    type: integer
+                    description: 去重话题数（大小写归一）
+                  ecosystems:
+                    type: integer
+                    description: 精选生态数
+                  connections:
+                    type: integer
+                    description: 仓库图连接数
+
   /health:
     get:
       summary: 健康检查

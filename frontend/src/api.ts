@@ -1,4 +1,4 @@
-import type { RecommendationResponse, TrendOverview, DiscoveryResponse, EcosystemsResponse, EcosystemDetail } from "./types";
+import type { RecommendationResponse, TrendOverview, DiscoveryResponse, EcosystemsResponse, EcosystemDetail, StatsResponse } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
 
@@ -72,6 +72,14 @@ export async function getEcosystem(name: string): Promise<EcosystemDetail> {
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error?.message || `Ecosystem request failed: ${res.status}`);
+  }
+  return res.json();
+}
+
+export async function getStats(): Promise<StatsResponse> {
+  const res = await fetch(`${API_BASE}/stats`);
+  if (!res.ok) {
+    throw new Error(`Stats request failed: ${res.status}`);
   }
   return res.json();
 }
