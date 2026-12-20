@@ -1,23 +1,34 @@
 package handler
 
 import (
+	"context"
+	"errors"
+	"log"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gitsense/gitsense/backend/internal/cache"
 	"github.com/gitsense/gitsense/backend/internal/discovery"
+	"github.com/gitsense/gitsense/backend/internal/service"
 )
 
 // DiscoveryHandler 发现 API handler（缓存逻辑在 Handler 层）
 type DiscoveryHandler struct {
-	service *discovery.Service
-	cache   *cache.Client
+	service   *discovery.Service
+	cache     *cache.Client
+	collector *service.CollectorService
+	embedding *service.EmbeddingService
 }
 
 // NewDiscoveryHandler 创建 DiscoveryHandler
-func NewDiscoveryHandler(service *discovery.Service, cacheClient *cache.Client) *DiscoveryHandler {
-	return &DiscoveryHandler{service: service, cache: cacheClient}
+func NewDiscoveryHandler(
+	svc *discovery.Service,
+	cacheClient *cache.Client,
+	collector *service.CollectorService,
+	embedding *service.EmbeddingService,
+) *DiscoveryHandler {
+	return &DiscoveryHandler{service: svc, cache: cacheClient, collector: collector, embedding: embedding}
 }
 
 // cacheStatus 根据 cache.Client 可用性确定默认状态
@@ -26,6 +37,15 @@ func (h *DiscoveryHandler) defaultCacheStatus() cache.CacheStatus {
 		return cache.CacheBypass
 	}
 	return cache.CacheMiss
+}
+
+// triggerEmbedding 异步生成 embedding（用独立 context，避免请求结束后被 cancel）
+func (h *DiscoveryHandler) triggerEmbedding(fullName string) {
+	go func() {
+		if err := h.embedding.GenerateForRepo(context.Background(), fullName); err != nil {
+			log.Printf("[discovery] async embedding failed for %s: %v", fullName, err)
+		}
+	}()
 }
 
 // Discover 一站式发现 GET /api/v1/discovery/:owner/:repo
@@ -56,6 +76,53 @@ func (h *DiscoveryHandler) Discover(c *gin.Context) {
 	result, err := h.service.Discover(c.Request.Context(), fullName, limit)
 	if err != nil {
 		c.Header("X-Cache", string(h.defaultCacheStatus()))
+
+		// repo 未入库：同步采集 GitHub 数据，异步生成 embedding，返回 202
+		if errors.Is(err, discovery.ErrRepoNotFound) {
+			stored, fetchErr := h.collector.FetchAndStore(c.Request.Context(), owner, repo)
+			if fetchErr != nil {
+				c.JSON(http.StatusNotFound, gin.H{
+					"error": gin.H{
+						"code":    "NOT_FOUND",
+						"message": fetchErr.Error(),
+					},
+				})
+				return
+			}
+			h.triggerEmbedding(stored.FullName)
+			topics := stored.Topics
+			if topics == nil {
+				topics = []string{}
+			}
+			c.JSON(http.StatusAccepted, &discovery.IndexingResponse{
+				Status: "indexing",
+				Repo: discovery.RepoSummary{
+					FullName:    stored.FullName,
+					Description: stored.Description,
+					Stars:       stored.Stars,
+					Language:    stored.Language,
+					Topics:      topics,
+				},
+				Message: "repository is being indexed, please retry shortly",
+			})
+			return
+		}
+
+		// repo 已入库但 embedding 未就绪：触发异步生成，返回 202
+		var notIndexed *discovery.NotIndexedError
+		if errors.As(err, &notIndexed) {
+			h.triggerEmbedding(notIndexed.Repo.FullName)
+			if notIndexed.Repo.Topics == nil {
+				notIndexed.Repo.Topics = []string{}
+			}
+			c.JSON(http.StatusAccepted, &discovery.IndexingResponse{
+				Status:  "indexing",
+				Repo:    notIndexed.Repo,
+				Message: "repository is being indexed, please retry shortly",
+			})
+			return
+		}
+
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": gin.H{
 				"code":    "NOT_FOUND",

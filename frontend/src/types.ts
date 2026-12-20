@@ -88,6 +88,8 @@ export interface RepoSummary {
 }
 
 export interface DiscoveryResponse {
+  status?: "indexing";
+  message?: string;
   repo: RepoSummary;
   ecosystem: EcosystemInfo;
   stack: TechStackTree;

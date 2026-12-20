@@ -2,6 +2,7 @@ package discovery
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -59,6 +60,25 @@ type DiscoveryResponse struct {
 	Ecosystem       EcosystemInfo             `json:"ecosystem"`
 	Stack           TechStackTree             `json:"stack"`
 	Recommendations []model.SimilarRepository `json:"recommendations"`
+}
+
+// ErrRepoNotFound repo 不在数据库中（可通过 errors.Is 识别）
+var ErrRepoNotFound = errors.New("repository not found")
+
+// NotIndexedError repo 已入库但 embedding 尚未生成，携带 repo 摘要供 202 响应使用
+type NotIndexedError struct {
+	Repo RepoSummary
+}
+
+func (e *NotIndexedError) Error() string {
+	return "repository not indexed: " + e.Repo.FullName
+}
+
+// IndexingResponse 202 响应：repo 正在收录/向量化中
+type IndexingResponse struct {
+	Status  string      `json:"status"` // "indexing"
+	Repo    RepoSummary `json:"repo"`
+	Message string      `json:"message"`
 }
 
 // EcosystemSummary 生态列表项
@@ -137,7 +157,16 @@ func (s *Service) Discover(ctx context.Context, fullName string, limit int) (*Di
 		return nil, fmt.Errorf("get repo: %w", err)
 	}
 	if repo == nil {
-		return nil, fmt.Errorf("repository not found: %s", fullName)
+		return nil, fmt.Errorf("%w: %s", ErrRepoNotFound, fullName)
+	}
+	if repo.EmbeddingStatus != model.EmbeddingDone {
+		return nil, &NotIndexedError{Repo: RepoSummary{
+			FullName:    repo.FullName,
+			Description: repo.Description,
+			Stars:       repo.Stars,
+			Language:    repo.Language,
+			Topics:      repo.Topics,
+		}}
 	}
 
 	// Step 2: 解析 ecosystem + subcategory

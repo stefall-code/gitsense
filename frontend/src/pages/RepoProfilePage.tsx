@@ -17,6 +17,11 @@ export default function RepoProfilePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [shareMsg, setShareMsg] = useState("");
+  const [pollCount, setPollCount] = useState(0);
+
+  useEffect(() => {
+    setPollCount(0);
+  }, [owner, repo]);
 
   useEffect(() => {
     if (!owner || !repo) {
@@ -24,11 +29,17 @@ export default function RepoProfilePage() {
       return;
     }
 
-    setLoading(true);
+    if (pollCount === 0) setLoading(true);
     setError("");
 
+    let timer: number | undefined;
     getDiscovery(owner, repo, { limit: 10 })
-      .then(setData)
+      .then((res) => {
+        setData(res);
+        if (res.status === "indexing" && pollCount < 12) {
+          timer = window.setTimeout(() => setPollCount((c) => c + 1), 5000);
+        }
+      })
       .catch((err) => {
         if (err.message.includes("not found") || err.message.includes("404")) {
           setError("NOT_FOUND");
@@ -39,7 +50,11 @@ export default function RepoProfilePage() {
         }
       })
       .finally(() => setLoading(false));
-  }, [owner, repo, navigate]);
+
+    return () => {
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [owner, repo, navigate, pollCount]);
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -71,6 +86,41 @@ export default function RepoProfilePage() {
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "32px 20px" }}>
         <div style={{ textAlign: "center", padding: 80, color: "#9ca3af", fontSize: 16 }}>
           {t("repo.loading")}
+        </div>
+      </div>
+    );
+  }
+
+  if (data?.status === "indexing") {
+    const timedOut = pollCount >= 12;
+    return (
+      <div style={{ maxWidth: 720, margin: "0 auto", padding: "32px 20px" }}>
+        <div style={{ textAlign: "center", padding: "60px 20px" }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>{timedOut ? "⏳" : "📥"}</div>
+          <h2 style={{ fontSize: 20, fontWeight: 600, color: "#111827", marginBottom: 8 }}>
+            {timedOut ? t("repo.indexing.timeout") : t("repo.indexing.title")}
+          </h2>
+          <p style={{ color: "#6b7280", fontSize: 14, marginBottom: 24 }}>
+            <strong>{owner}/{repo}</strong> {t("repo.indexing.desc")}
+          </p>
+          <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+            {timedOut && (
+              <button
+                onClick={() => setPollCount(0)}
+                style={{ padding: "10px 24px", background: "#2563eb", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 14, fontWeight: 600 }}
+              >
+                {t("repo.indexing.refresh")}
+              </button>
+            )}
+            <a
+              href={`https://github.com/${owner}/${repo}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ padding: "10px 24px", background: "#f3f4f6", color: "#374151", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 14, fontWeight: 600, textDecoration: "none" }}
+            >
+              {t("repo.indexing.github")}
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -238,7 +288,7 @@ export default function RepoProfilePage() {
       {/* Tech Stack Tree */}
       {(data?.stack?.categories ?? []).length > 0 && (
         <div style={{ marginTop: 32 }}>
-          <TechStackTree stack={data.stack} />
+          <TechStackTree stack={data!.stack} />
         </div>
       )}
 

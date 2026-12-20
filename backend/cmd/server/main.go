@@ -147,7 +147,7 @@ func main() {
 
 	// --- 初始化 Discovery 组件 ---
 	discoverySvc := discovery.NewService(store, graphStore, classifier, recommendationSvc, trendService)
-	discoveryHandler := handler.NewDiscoveryHandler(discoverySvc, cacheClient)
+	discoveryHandler := handler.NewDiscoveryHandler(discoverySvc, cacheClient, collectorSvc, embeddingSvc)
 
 	// --- 初始化 Auto Ecosystem 组件 (Phase 11, G68 Shadow Mode) ---
 	autoEcoBuilder := autoeco.NewBuilder(store.Pool(), classifier)
