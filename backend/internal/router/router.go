@@ -50,6 +50,10 @@ func Setup(
 		api.GET("/ecosystem/:name", discoveryHandler.GetEcosystem)
 		api.GET("/ecosystem/:name/trending", discoveryHandler.GetTrending)
 
+		// Auto Ecosystem 公开 API (G66 独立前缀，G68 验证达标后开放)
+		api.GET("/ecosystems/auto", autoEcoHandler.ListAutoEcosystems)
+		api.GET("/ecosystem/auto/:id", autoEcoHandler.GetAutoEcosystem)
+
 		// Graph API
 		graphGroup := api.Group("/graph")
 		{

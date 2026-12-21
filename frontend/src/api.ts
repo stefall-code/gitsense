@@ -1,4 +1,4 @@
-import type { RecommendationResponse, TrendOverview, DiscoveryResponse, EcosystemsResponse, EcosystemDetail, StatsResponse, RepoSummary } from "./types";
+import type { RecommendationResponse, TrendOverview, DiscoveryResponse, EcosystemsResponse, EcosystemDetail, StatsResponse, RepoSummary, AutoEcosystemsResponse, AutoEcosystemDetail } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
 
@@ -72,6 +72,24 @@ export async function getEcosystem(name: string): Promise<EcosystemDetail> {
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error?.message || `Ecosystem request failed: ${res.status}`);
+  }
+  return res.json();
+}
+
+export async function getAutoEcosystems(): Promise<AutoEcosystemsResponse> {
+  const res = await fetch(`${API_BASE}/ecosystems/auto`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `Auto ecosystems request failed: ${res.status}`);
+  }
+  return res.json();
+}
+
+export async function getAutoEcosystem(id: number): Promise<AutoEcosystemDetail> {
+  const res = await fetch(`${API_BASE}/ecosystem/auto/${id}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `Auto ecosystem request failed: ${res.status}`);
   }
   return res.json();
 }

@@ -141,3 +141,36 @@ export interface StatsResponse {
   ecosystems: number;
   connections: number;
 }
+
+// Auto Ecosystem（自动发现的生态社区）
+export interface AutoEcosystemSummary {
+  id: number;
+  name: string;
+  rule_mapping: string | null;
+  is_emerging: boolean;
+  repo_count: number;
+  topic_count: number;
+  top_topics: string[];
+  trend_score: number;
+  parent_id: number | null;
+  level: number;
+}
+
+export interface AutoEcosystemsResponse {
+  build_version: number;
+  ecosystems: AutoEcosystemSummary[];
+}
+
+export interface AutoEcoRepo {
+  full_name: string;
+  description: string;
+  language: string;
+  stars: number;
+  assignment_score: number;
+  assignment_method: string;
+}
+
+export interface AutoEcosystemDetail extends AutoEcosystemSummary {
+  children: AutoEcosystemSummary[];
+  repos: AutoEcoRepo[];
+}

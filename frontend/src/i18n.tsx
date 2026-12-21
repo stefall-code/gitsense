@@ -20,6 +20,17 @@ const translations: Record<Lang, Record<string, string>> = {
     "nav.theme": "Toggle theme",
     "nav.explorer": "Explorer",
     "nav.collections": "Collections",
+    "nav.auto": "Auto",
+
+    // Auto Ecosystems
+    "autoEco.title": "Auto-Discovered Ecosystems",
+    "autoEco.desc": "Technology communities detected automatically from the topic graph.",
+    "autoEco.all": "All",
+    "autoEco.emerging": "Emerging",
+    "autoEco.topics": "topics",
+    "autoEco.empty": "No auto ecosystems available yet",
+    "autoEco.back": "Auto Ecosystems",
+    "autoEco.children": "Sub-Ecosystems",
 
     // Search Page
     "search.title": "GitSense",
@@ -176,6 +187,17 @@ const translations: Record<Lang, Record<string, string>> = {
     "nav.theme": "切换主题",
     "nav.explorer": "探索",
     "nav.collections": "收藏",
+    "nav.auto": "自动生态",
+
+    // Auto Ecosystems
+    "autoEco.title": "自动发现生态",
+    "autoEco.desc": "基于 Topic 图谱自动聚类发现的技术社区。",
+    "autoEco.all": "全部",
+    "autoEco.emerging": "新兴",
+    "autoEco.topics": "主题",
+    "autoEco.empty": "暂无自动生态数据",
+    "autoEco.back": "自动生态",
+    "autoEco.children": "子生态",
 
     // Search Page
     "search.title": "GitSense",

@@ -14,7 +14,9 @@ export default function Navbar() {
   const collectCount = useCollections().length;
 
   const isHome = location.pathname === "/";
-  const isEcosystems = location.pathname.startsWith("/ecosystem");
+  const isAuto =
+    location.pathname.startsWith("/ecosystems/auto") || location.pathname.startsWith("/ecosystem/auto");
+  const isEcosystems = location.pathname.startsWith("/ecosystem") && !isAuto;
   const isCollections = location.pathname.startsWith("/collections");
   const isExplorer = location.pathname.startsWith("/explorer") || location.pathname.startsWith("/emerging");
 
@@ -36,6 +38,9 @@ export default function Navbar() {
           </button>
           <button className={linkCls(isEcosystems)} onClick={() => navigate("/ecosystems")}>
             {t("nav.ecosystems")}
+          </button>
+          <button className={linkCls(isAuto)} onClick={() => navigate("/ecosystems/auto")}>
+            {t("nav.auto")}
           </button>
           <button className={linkCls(isExplorer)} onClick={() => navigate("/explorer")}>
             {t("nav.explorer")}

@@ -6,6 +6,8 @@ import SearchPage from "./pages/SearchPage";
 import ResultPage from "./pages/ResultPage";
 import EcosystemsListPage from "./pages/EcosystemsListPage";
 import EcosystemDetailPage from "./pages/EcosystemDetailPage";
+import AutoEcosystemsPage from "./pages/AutoEcosystemsPage";
+import AutoEcosystemDetailPage from "./pages/AutoEcosystemDetailPage";
 import RepoProfilePage from "./pages/RepoProfilePage";
 import CollectionsPage from "./pages/CollectionsPage";
 import ComparePage from "./pages/ComparePage";
@@ -26,6 +28,8 @@ export default function App() {
                 <Route path="/r/:owner/:repo" element={<RepoProfilePage />} />
                 <Route path="/ecosystems" element={<EcosystemsListPage />} />
                 <Route path="/ecosystem/:name" element={<EcosystemDetailPage />} />
+                <Route path="/ecosystems/auto" element={<AutoEcosystemsPage />} />
+                <Route path="/ecosystem/auto/:id" element={<AutoEcosystemDetailPage />} />
                 <Route path="/collections" element={<CollectionsPage />} />
                 <Route path="/compare" element={<ComparePage />} />
                 <Route path="/explorer" element={<ExplorerPage />} />
