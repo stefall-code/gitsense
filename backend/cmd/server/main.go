@@ -150,7 +150,7 @@ func main() {
 	discoveryHandler := handler.NewDiscoveryHandler(discoverySvc, cacheClient, collectorSvc, embeddingSvc)
 
 	// --- 初始化 Auto Ecosystem 组件 (Phase 11, G68 Shadow Mode) ---
-	autoEcoBuilder := autoeco.NewBuilder(store.Pool(), classifier)
+	autoEcoBuilder := autoeco.NewBuilder(store.Pool(), classifier, trendService)
 	autoEcoHandler := handler.NewAutoEcosystemHandler(autoEcoBuilder)
 
 	// --- 初始化 Analytics 组件 ---

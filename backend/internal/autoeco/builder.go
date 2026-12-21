@@ -12,6 +12,7 @@ import (
 
 	"github.com/gitsense/gitsense/backend/internal/louvain"
 	"github.com/gitsense/gitsense/backend/internal/service"
+	"github.com/gitsense/gitsense/backend/internal/trend"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -34,14 +35,15 @@ var noiseTopics = map[string]bool{
 type Builder struct {
 	pool       *pgxpool.Pool
 	classifier *service.EcosystemClassifier
+	trendSvc   *trend.Service
 
 	pendingAssignments  []repoAssignData
 	pendingBuildVersion int
 }
 
 // NewBuilder 创建 Builder
-func NewBuilder(pool *pgxpool.Pool, classifier *service.EcosystemClassifier) *Builder {
-	return &Builder{pool: pool, classifier: classifier}
+func NewBuilder(pool *pgxpool.Pool, classifier *service.EcosystemClassifier, trendSvc *trend.Service) *Builder {
+	return &Builder{pool: pool, classifier: classifier, trendSvc: trendSvc}
 }
 
 // BuildResult 构建结果
@@ -223,8 +225,11 @@ func (b *Builder) buildInternal(ctx context.Context, hubPenalty bool) (*BuildRes
 	// Step 7: G74 - Naming Pipeline v2
 	b.nameAllNodes(nodes, mergedGraph)
 
+	// Step 7.5: 真实 topic 趋势（G59，归一化 [0,1]）
+	b.computeNodeTrends(ctx, nodes, normMap)
+
 	// Step 8: 分配 Repos 到叶节点
-	reposAssigned, coveragePct, err := b.assignReposToLeaves(ctx, nodes, unifiedNodeMap, nextVersion)
+	reposAssigned, coveragePct, err := b.assignReposToLeaves(ctx, nodes, unifiedNodeMap, mergedGraph, nextVersion)
 	if err != nil {
 		b.markFailed(ctx, nextVersion)
 		return nil, fmt.Errorf("assign repos: %w", err)
@@ -583,34 +588,33 @@ func (b *Builder) buildHierarchy(graph *louvain.Graph, result0 *louvain.Result, 
 			continue
 		}
 
-		// 将 orphaned topics 映射到最相关的子节点
-		// 策略：在 topic_edges 图中，orphaned topic 与哪个子节点的 topics 连接最多，就映射到那个子节点
+		// 将 orphaned topics 按边权分散到最相关的子节点
+		// 用边权之和（而非连接计数）避免 hub topic 全部涌入最大子社区；
+		// 不把 orphan 追加进子节点 topics，防止污染命名与后续权重
 		for _, orphan := range orphanedTopics {
 			bestChild := -1
-			bestOverlap := 0
+			bestWeight := 0.0
 
+			neighbors := graph.Adj[orphan]
 			for _, childIdx := range node.children {
-				overlap := 0
+				var w float64
 				for _, childTopic := range nodes[childIdx].topics {
-					// 检查图中有无连接（通过邻居关系）
-					if neighbors, ok := graph.Adj[orphan]; ok {
-						if _, ok2 := neighbors[childTopic]; ok2 {
-							overlap++
-						}
-					}
+					w += neighbors[childTopic]
 				}
-				if overlap > bestOverlap {
-					bestOverlap = overlap
+				if w <= 0 {
+					continue
+				}
+				if bestChild < 0 || w > bestWeight+1e-9 ||
+					(math.Abs(w-bestWeight) <= 1e-9 && len(nodes[childIdx].topics) < len(nodes[bestChild].topics)) {
+					bestWeight = w
 					bestChild = childIdx
 				}
 			}
 
-			// 如果没有图连接，映射到 topics 最多的子节点（最大子社区）
-			if bestChild < 0 && len(node.children) > 0 {
-				maxTopics := 0
+			// 无图连接时映射到最小子社区，限制误分配影响面
+			if bestChild < 0 {
 				for _, childIdx := range node.children {
-					if len(nodes[childIdx].topics) > maxTopics {
-						maxTopics = len(nodes[childIdx].topics)
+					if bestChild < 0 || len(nodes[childIdx].topics) < len(nodes[bestChild].topics) {
 						bestChild = childIdx
 					}
 				}
@@ -618,8 +622,6 @@ func (b *Builder) buildHierarchy(graph *louvain.Graph, result0 *louvain.Result, 
 
 			if bestChild >= 0 {
 				unifiedNodeMap[orphan] = bestChild
-				// 将 orphaned topic 添加到子节点的 topics 中
-				nodes[bestChild].topics = append(nodes[bestChild].topics, orphan)
 			}
 		}
 
@@ -683,7 +685,7 @@ func (b *Builder) nameAllNodes(nodes []*ecoNode, graph *louvain.Graph) {
 
 		node.topTopics = cleanTopics
 
-		// G74 Step 2: Rule Mapping (overlap >= 1 for better coverage)
+		// G74 Step 2: Rule Mapping (overlap >= 2)
 		var bestRule *service.EcosystemRule
 		bestOverlap := 0
 		for i := range rules {
@@ -699,12 +701,8 @@ func (b *Builder) nameAllNodes(nodes []*ecoNode, graph *louvain.Graph) {
 					overlap++
 				}
 			}
-			// 降低阈值：大生态(>=10 topics) overlap>=1 即可，小生态 overlap>=2
-			threshold := 2
-			if len(rule.Topics) >= 10 {
-				threshold = 1
-			}
-			if overlap >= threshold && overlap > bestOverlap {
+			// G74: 统一 overlap >= 2，防止单 topic 误映射
+			if overlap >= 2 && overlap > bestOverlap {
 				bestRule = rule
 				bestOverlap = overlap
 			}
@@ -765,7 +763,25 @@ func (b *Builder) nameAllNodes(nodes []*ecoNode, graph *louvain.Graph) {
 }
 
 // assignReposToLeaves 分配 repos 到叶节点社区
-func (b *Builder) assignReposToLeaves(ctx context.Context, nodes []*ecoNode, unifiedNodeMap map[string]int, buildVersion int) (int, float64, error) {
+// 噪声 topic 不参与打分；IDF 加权抑制 hub topic；确定性 tie-break 优先规则生态一致的社区
+func (b *Builder) assignReposToLeaves(ctx context.Context, nodes []*ecoNode, unifiedNodeMap map[string]int, graph *louvain.Graph, buildVersion int) (int, float64, error) {
+	// 一次性加载 ecosystem_map，用于 tie-break（repo 的规则生态归属）
+	ecoMap := make(map[int]map[string]bool)
+	ecoRows, err := b.pool.Query(ctx, `SELECT repo_id, ecosystem FROM ecosystem_map`)
+	if err == nil {
+		for ecoRows.Next() {
+			var rid int
+			var eco string
+			if ecoRows.Scan(&rid, &eco) == nil {
+				if ecoMap[rid] == nil {
+					ecoMap[rid] = make(map[string]bool)
+				}
+				ecoMap[rid][eco] = true
+			}
+		}
+		ecoRows.Close()
+	}
+
 	rows, err := b.pool.Query(ctx, `SELECT id, topics FROM repositories WHERE topics IS NOT NULL AND jsonb_array_length(topics) > 0`)
 	if err != nil {
 		return 0, 0, err
@@ -776,6 +792,17 @@ func (b *Builder) assignReposToLeaves(ctx context.Context, nodes []*ecoNode, uni
 	var totalRepos int
 
 	b.pool.QueryRow(ctx, `SELECT COUNT(*) FROM repositories`).Scan(&totalRepos)
+
+	// IDF 权重：degree 越高的 topic 区分度越低
+	idfCache := make(map[string]float64)
+	idf := func(norm string) float64 {
+		if w, ok := idfCache[norm]; ok {
+			return w
+		}
+		w := 1.0 / math.Log2(2+graph.Degree(norm))
+		idfCache[norm] = w
+		return w
+	}
 
 	for rows.Next() {
 		var repoID int
@@ -789,44 +816,74 @@ func (b *Builder) assignReposToLeaves(ctx context.Context, nodes []*ecoNode, uni
 			continue
 		}
 
-		// 统计每个叶节点匹配的 topic 数
-		nodeScores := make(map[int]int)
+		// 每个叶节点的 IDF 加权匹配分（噪声 topic 单独统计）
+		nodeWeights := make(map[int]float64)
 		matchedTopics := make(map[int][]string)
+		noiseWeights := make(map[int]float64)
+		noiseMatched := make(map[int][]string)
 
 		for _, topic := range topics {
 			norm := normalizeTopic(topic)
-			if nodeIdx, ok := unifiedNodeMap[norm]; ok {
-				// 只分配到叶节点（非 super 的节点）
-				if !nodes[nodeIdx].isSuper {
-					nodeScores[nodeIdx]++
-					matchedTopics[nodeIdx] = append(matchedTopics[nodeIdx], topic)
-				}
+			nodeIdx, ok := unifiedNodeMap[norm]
+			if !ok || nodes[nodeIdx].isSuper {
+				continue
+			}
+			if isNoiseTopic(norm) {
+				noiseWeights[nodeIdx] += idf(norm)
+				noiseMatched[nodeIdx] = append(noiseMatched[nodeIdx], topic)
+			} else {
+				nodeWeights[nodeIdx] += idf(norm)
+				matchedTopics[nodeIdx] = append(matchedTopics[nodeIdx], topic)
 			}
 		}
 
-		if len(nodeScores) == 0 {
+		// 仅噪声 topic 命中时退回噪声匹配，保证覆盖率
+		if len(nodeWeights) == 0 {
+			nodeWeights = noiseWeights
+			matchedTopics = noiseMatched
+		}
+		if len(nodeWeights) == 0 {
 			continue
 		}
 
-		// 选择匹配最多的叶节点
-		bestNode := -1
-		bestScore := 0
-		for nodeIdx, score := range nodeScores {
-			if score > bestScore {
-				bestScore = score
-				bestNode = nodeIdx
+		// 确定性选择：规则生态一致 > IDF 加权分 > 小社区优先 > 节点索引
+		candidates := make([]int, 0, len(nodeWeights))
+		for idx := range nodeWeights {
+			candidates = append(candidates, idx)
+		}
+		sort.Ints(candidates)
+
+		repoEcos := ecoMap[repoID]
+		better := func(a, c int) bool {
+			aMatch := nodes[a].ruleMapping != nil && repoEcos[*nodes[a].ruleMapping]
+			cMatch := nodes[c].ruleMapping != nil && repoEcos[*nodes[c].ruleMapping]
+			if aMatch != cMatch {
+				return aMatch
+			}
+			wa, wc := nodeWeights[a], nodeWeights[c]
+			if math.Abs(wa-wc) > 1e-9 {
+				return wa > wc
+			}
+			if len(nodes[a].topics) != len(nodes[c].topics) {
+				return len(nodes[a].topics) < len(nodes[c].topics)
+			}
+			return a < c
+		}
+
+		bestNode := candidates[0]
+		for _, idx := range candidates[1:] {
+			if better(idx, bestNode) {
+				bestNode = idx
 			}
 		}
 
-		if bestNode >= 0 {
-			assignScore := float64(bestScore) / float64(len(topics))
-			assignments = append(assignments, repoAssignData{
-				repoID:         repoID,
-				nodeIdx:        bestNode,
-				score:          assignScore,
-				assignedTopics: matchedTopics[bestNode],
-			})
-		}
+		assignScore := float64(len(matchedTopics[bestNode])) / float64(len(topics))
+		assignments = append(assignments, repoAssignData{
+			repoID:         repoID,
+			nodeIdx:        bestNode,
+			score:          assignScore,
+			assignedTopics: matchedTopics[bestNode],
+		})
 	}
 
 	b.pendingAssignments = assignments
@@ -1077,7 +1134,7 @@ func (b *Builder) persistHierarchy(ctx context.Context, nodes []*ecoNode, graph 
 		}
 	}
 
-	// 更新 repo_count, trend_score, is_emerging
+	// 更新 repo_count（叶节点实时统计，父节点=子节点之和 G73）
 	for _, node := range nodes {
 		dbID, ok := nodeIdxToDBID[node.idx]
 		if !ok {
@@ -1086,13 +1143,12 @@ func (b *Builder) persistHierarchy(ctx context.Context, nodes []*ecoNode, graph 
 
 		var repoCount int
 		if node.isSuper {
-			// G73: 父节点 repo_count = 子节点之和
 			for _, childIdx := range node.children {
-				var childCount int
 				childDBID, ok := nodeIdxToDBID[childIdx]
 				if !ok {
 					continue
 				}
+				var childCount int
 				b.pool.QueryRow(ctx,
 					`SELECT COUNT(*) FROM auto_ecosystem_repos WHERE ecosystem_id = $1 AND build_version = $2`,
 					childDBID, buildVersion).Scan(&childCount)
@@ -1103,48 +1159,39 @@ func (b *Builder) persistHierarchy(ctx context.Context, nodes []*ecoNode, graph 
 				`SELECT COUNT(*) FROM auto_ecosystem_repos WHERE ecosystem_id = $1 AND build_version = $2`,
 				dbID, buildVersion).Scan(&repoCount)
 		}
+		node.repoCount = repoCount
+	}
 
-		// 计算 trend_score
-		var avgTrend float64
+	// 计算 trend_score + is_emerging
+	// 叶节点趋势来自真实 topic 趋势（computeNodeTrends），父节点=子节点按 repo 数加权平均
+	// 逆序遍历保证子节点先于父节点计算（子节点索引恒大于父节点）
+	for i := len(nodes) - 1; i >= 0; i-- {
+		node := nodes[i]
+		dbID, ok := nodeIdxToDBID[node.idx]
+		if !ok {
+			continue
+		}
+
 		if node.isSuper {
-			// 父节点趋势 = 子节点加权平均
-			b.pool.QueryRow(ctx, `
-				SELECT COALESCE(AVG(
-					CASE WHEN r.pushed_at IS NOT NULL THEN
-						CASE WHEN r.pushed_at > NOW() - INTERVAL '7 days' THEN 0.7
-						     WHEN r.pushed_at > NOW() - INTERVAL '30 days' THEN 0.5
-						     ELSE 0.3 END
-					ELSE 0.5 END
-				), 0.5)
-				FROM auto_ecosystem_repos aer
-				JOIN repositories r ON aer.repo_id = r.id
-				WHERE aer.ecosystem_id = ANY(SELECT id FROM auto_ecosystems WHERE parent_id = $1 AND build_version = $2)
-					AND aer.build_version = $2`,
-				dbID, buildVersion).Scan(&avgTrend)
-		} else {
-			b.pool.QueryRow(ctx, `
-				SELECT COALESCE(AVG(
-					CASE WHEN r.pushed_at IS NOT NULL THEN
-						CASE WHEN r.pushed_at > NOW() - INTERVAL '7 days' THEN 0.7
-						     WHEN r.pushed_at > NOW() - INTERVAL '30 days' THEN 0.5
-						     ELSE 0.3 END
-					ELSE 0.5 END
-				), 0.5)
-				FROM auto_ecosystem_repos aer
-				JOIN repositories r ON aer.repo_id = r.id
-				WHERE aer.ecosystem_id = $1 AND aer.build_version = $2`,
-				dbID, buildVersion).Scan(&avgTrend)
+			var sum, weight float64
+			for _, childIdx := range node.children {
+				child := nodes[childIdx]
+				sum += child.trendScore * float64(child.repoCount)
+				weight += float64(child.repoCount)
+			}
+			if weight > 0 {
+				node.trendScore = sum / weight
+			} else {
+				node.trendScore = 0.5
+			}
 		}
 
-		// G59: Emerging 判定
-		isEmerging := false
-		if node.ruleMapping == nil && avgTrend > 0.6 && repoCount >= 5 && !node.isSuper {
-			isEmerging = true
-		}
+		// G59: Emerging 判定（trend 已归一化 [0,1]）
+		isEmerging := node.ruleMapping == nil && node.trendScore > 0.6 && node.repoCount >= 5 && !node.isSuper
 
 		_, err := b.pool.Exec(ctx,
 			`UPDATE auto_ecosystems SET repo_count=$1, trend_score=$2, is_emerging=$3 WHERE id=$4`,
-			repoCount, avgTrend, isEmerging, dbID)
+			node.repoCount, node.trendScore, isEmerging, dbID)
 		if err != nil {
 			log.Printf("[AutoEco] Error updating ecosystem %d: %v", dbID, err)
 		}
@@ -1152,13 +1199,51 @@ func (b *Builder) persistHierarchy(ctx context.Context, nodes []*ecoNode, graph 
 		if isEmerging {
 			emergingCount++
 		}
-
-		node.repoCount = repoCount
-		node.trendScore = avgTrend
 		node.isEmerging = isEmerging
 	}
 
 	return emergingCount, nil
+}
+
+// computeNodeTrends 用真实 topic 趋势计算叶节点趋势分（G59）
+// 原始 [-1,1] 归一化到 [0,1]（G25），同一 topic 全局去重计算
+func (b *Builder) computeNodeTrends(ctx context.Context, nodes []*ecoNode, normMap map[string][]string) {
+	cache := make(map[string]float64)
+	trendOf := func(norm string) float64 {
+		if v, ok := cache[norm]; ok {
+			return v
+		}
+		v := 0.5
+		if b.trendSvc != nil {
+			best := -1.0
+			for _, raw := range normMap[norm] {
+				s := b.trendSvc.GetTopicTrendScore(ctx, raw, trend.Window7d)
+				if s > best {
+					best = s
+				}
+			}
+			if best > -1.0 || len(normMap[norm]) > 0 {
+				v = (best + 1) / 2
+			}
+		}
+		cache[norm] = v
+		return v
+	}
+
+	for _, node := range nodes {
+		if node.isSuper {
+			continue
+		}
+		if len(node.topTopics) == 0 {
+			node.trendScore = 0.5
+			continue
+		}
+		sum := 0.0
+		for _, t := range node.topTopics {
+			sum += trendOf(t)
+		}
+		node.trendScore = sum / float64(len(node.topTopics))
+	}
 }
 
 // cleanupOldVersions 清理旧版本 (G69)
