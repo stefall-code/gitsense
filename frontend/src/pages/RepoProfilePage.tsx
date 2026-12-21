@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { getDiscovery } from "../api";
-import type { DiscoveryResponse } from "../types";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { getDiscovery, getPopular } from "../api";
+import type { DiscoveryResponse, RepoSummary } from "../types";
 import RepoCard from "../components/RepoCard";
 import EcosystemHeader from "../components/EcosystemHeader";
 import TechStackTree from "../components/TechStackTree";
@@ -11,6 +11,60 @@ import { Button, Card, Badge, Skeleton, EmptyState, SectionTitle, Spinner } from
 import { trackShare } from "../analytics";
 import { useI18n } from "../i18n";
 import styles from "./RepoProfilePage.module.css";
+
+// G85 智能空态推荐区：优先展示同生态已收录项目，否则兜底热门项目
+function SuggestionsPanel({
+  ecosystem,
+  suggestions,
+}: {
+  ecosystem?: string;
+  suggestions?: RepoSummary[];
+}) {
+  const { t } = useI18n();
+  const [popular, setPopular] = useState<RepoSummary[]>([]);
+  const hasSuggestions = (suggestions ?? []).length > 0;
+
+  useEffect(() => {
+    if (hasSuggestions) return;
+    let cancelled = false;
+    getPopular(6)
+      .then((res) => {
+        if (!cancelled) setPopular(res.repos ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [hasSuggestions]);
+
+  const repos = hasSuggestions ? suggestions! : popular;
+  if (repos.length === 0) return null;
+
+  const title =
+    hasSuggestions && ecosystem
+      ? t("repo.suggestions.sameEco").replace("{ecosystem}", ecosystem)
+      : t("repo.suggestions.popular");
+
+  return (
+    <div className={styles.suggestions}>
+      <SectionTitle count={repos.length}>{title}</SectionTitle>
+      <div className={styles.suggestionList}>
+        {repos.map((r) => (
+          <Link key={r.full_name} to={`/r/${r.full_name}`} className={styles.suggestionLink}>
+            <Card className={styles.suggestionCard}>
+              <div className={styles.suggestionName}>{r.full_name}</div>
+              {r.description && <p className={styles.suggestionDesc}>{r.description}</p>}
+              <div className={styles.suggestionMeta}>
+                {r.stars > 0 && <span className={styles.metaItem}>★ {r.stars.toLocaleString()}</span>}
+                {r.language && <Badge tone="neutral">{r.language}</Badge>}
+              </div>
+            </Card>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function RepoProfilePage() {
   const { owner, repo } = useParams<{ owner: string; repo: string }>();
@@ -120,6 +174,7 @@ export default function RepoProfilePage() {
             </div>
           }
         />
+        <SuggestionsPanel ecosystem={data.ecosystem_name} suggestions={data.suggestions} />
       </div>
     );
   }
@@ -133,6 +188,7 @@ export default function RepoProfilePage() {
           desc={`${owner}/${repo} ${t("repo.notFound.desc")}`}
           action={<Button onClick={() => navigate("/")}>{t("repo.notFound.button")}</Button>}
         />
+        <SuggestionsPanel />
       </div>
     );
   }
@@ -146,13 +202,17 @@ export default function RepoProfilePage() {
           desc={`${owner}/${repo} ${t("repo.notIndexed.desc")}`}
           action={
             <div className={styles.stateActions}>
-              <Button onClick={() => navigate("/")}>{t("repo.notIndexed.explore")}</Button>
+              <Button onClick={() => setPollCount((c) => c + 1)}>{t("repo.requestIndex")}</Button>
+              <Button variant="secondary" onClick={() => navigate("/")}>
+                {t("repo.notIndexed.explore")}
+              </Button>
               <Button variant="secondary" onClick={openGithub}>
                 {t("repo.viewGithub")}
               </Button>
             </div>
           }
         />
+        <SuggestionsPanel />
       </div>
     );
   }

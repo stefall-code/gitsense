@@ -26,6 +26,7 @@ func Setup(
 	analyticsHandler *handler.AnalyticsHandler,
 	cacheStatsHandler *handler.CacheStatsHandler,
 	statsHandler *handler.StatsHandler,
+	popularHandler *handler.PopularHandler,
 	adminToken string,
 ) {
 	api := engine.Group("/api/v1")
@@ -37,6 +38,7 @@ func Setup(
 
 		repos := api.Group("/repos")
 		{
+			repos.GET("/popular", popularHandler.GetPopular)
 			repos.GET("/:owner/:name", repoHandler.GetRepo)
 			repos.GET("/:owner/:name/recommendations", recHandler.GetRecommendations)
 			repos.GET("/:owner/:name/ecosystem", ecoHandler.GetEcosystem)

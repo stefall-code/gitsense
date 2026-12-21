@@ -75,10 +75,13 @@ func (e *NotIndexedError) Error() string {
 }
 
 // IndexingResponse 202 响应：repo 正在收录/向量化中
+// G85 智能空态：附带生态归属与同生态已收录项目建议
 type IndexingResponse struct {
-	Status  string      `json:"status"` // "indexing"
-	Repo    RepoSummary `json:"repo"`
-	Message string      `json:"message"`
+	Status      string        `json:"status"` // "indexing"
+	Repo        RepoSummary   `json:"repo"`
+	Message     string        `json:"message"`
+	Ecosystem   string        `json:"ecosystem_name,omitempty"`
+	Suggestions []RepoSummary `json:"suggestions,omitempty"`
 }
 
 // EcosystemSummary 生态列表项
@@ -239,6 +242,39 @@ func (s *Service) Discover(ctx context.Context, fullName string, limit int) (*Di
 	}
 
 	return resp, nil
+}
+
+// EnrichIndexing 为 202 响应尽力填充生态归属与同生态建议（G85 智能空态）
+// best-effort：任何失败都不影响 202 响应本身
+func (s *Service) EnrichIndexing(ctx context.Context, resp *IndexingResponse) {
+	ecoName := s.classifier.Classify(resp.Repo.Topics, resp.Repo.Description)
+	if ecoName == "" && resp.Repo.Language != "" {
+		ecoName = s.classifier.ClassifyByLanguage(resp.Repo.Language)
+	}
+	if ecoName == "" || ecoName == "Unknown Ecosystem" {
+		return
+	}
+
+	repos, err := s.repoStore.GetTopByEcosystem(ctx, ecoName, resp.Repo.FullName, 5)
+	if err != nil || len(repos) == 0 {
+		return
+	}
+
+	resp.Ecosystem = ecoName
+	resp.Suggestions = make([]RepoSummary, 0, len(repos))
+	for _, r := range repos {
+		topics := r.Topics
+		if topics == nil {
+			topics = []string{}
+		}
+		resp.Suggestions = append(resp.Suggestions, RepoSummary{
+			FullName:    r.FullName,
+			Description: r.Description,
+			Stars:       r.Stars,
+			Language:    r.Language,
+			Topics:      topics,
+		})
+	}
 }
 
 // ListEcosystems 列出所有生态

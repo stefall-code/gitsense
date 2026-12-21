@@ -81,6 +81,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /repos/popular:
+    get:
+      summary: 获取热门仓库（按 stars 降序，用于空态兜底推荐）
+      operationId: getPopularRepos
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 8
+            minimum: 1
+            maximum: 20
+      responses:
+        '200':
+          description: 热门仓库列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PopularReposResponse'
+        '500':
+          description: 内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /repos/{owner}/{name}/recommendations:
     get:
       summary: 获取相似仓库推荐
@@ -360,3 +387,47 @@ components:
           items:
             type: string
           description: 失败列表
+
+    RepoSummary:
+      type: object
+      properties:
+        full_name:
+          type: string
+        description:
+          type: string
+        stars:
+          type: integer
+        language:
+          type: string
+        topics:
+          type: array
+          items:
+            type: string
+
+    PopularReposResponse:
+      type: object
+      properties:
+        repos:
+          type: array
+          items:
+            $ref: '#/components/schemas/RepoSummary'
+
+    IndexingResponse:
+      type: object
+      description: 202 收录中响应（G85 智能空态：附带生态归属与同生态建议）
+      properties:
+        status:
+          type: string
+          example: indexing
+        repo:
+          $ref: '#/components/schemas/RepoSummary'
+        message:
+          type: string
+        ecosystem_name:
+          type: string
+          description: 推断的生态归属（可能为空）
+        suggestions:
+          type: array
+          description: 同生态已收录的 top 仓库（可能为空）
+          items:
+            $ref: '#/components/schemas/RepoSummary'

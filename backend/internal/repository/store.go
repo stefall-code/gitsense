@@ -171,6 +171,40 @@ func (s *RepoStore) GetByTopics(ctx context.Context, topics []string, limit int)
 	return scanRepositories(rows)
 }
 
+// GetPopular 按 stars 降序获取热门仓库（G85 空态兜底推荐）
+func (s *RepoStore) GetPopular(ctx context.Context, limit int) ([]model.Repository, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, full_name, owner, name, description, language, stars, topics, readme,
+		       embedding, embedding_status, retry_count, last_attempt_at, last_activity_at, pushed_at, created_at, updated_at
+		FROM repositories
+		ORDER BY stars DESC
+		LIMIT $1
+	`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanRepositories(rows)
+}
+
+// GetTopByEcosystem 获取生态内 top 仓库（排除指定 repo，G85 空态同生态推荐）
+func (s *RepoStore) GetTopByEcosystem(ctx context.Context, ecosystem, exclude string, limit int) ([]model.Repository, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT r.id, r.full_name, r.owner, r.name, r.description, r.language, r.stars, r.topics, r.readme,
+		       r.embedding, r.embedding_status, r.retry_count, r.last_attempt_at, r.last_activity_at, r.pushed_at, r.created_at, r.updated_at
+		FROM ecosystem_map em
+		JOIN repositories r ON r.id = em.repo_id
+		WHERE em.ecosystem = $1 AND r.full_name != $2 AND r.embedding_status = 'done'
+		ORDER BY r.stars DESC
+		LIMIT $3
+	`, ecosystem, exclude, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanRepositories(rows)
+}
+
 // --- scan helpers ---
 
 const repoColumns = `id, full_name, owner, name, description, language, stars, topics, readme, embedding, embedding_status, retry_count, last_attempt_at, last_activity_at, pushed_at, created_at, updated_at`

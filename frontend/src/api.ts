@@ -1,4 +1,4 @@
-import type { RecommendationResponse, TrendOverview, DiscoveryResponse, EcosystemsResponse, EcosystemDetail, StatsResponse } from "./types";
+import type { RecommendationResponse, TrendOverview, DiscoveryResponse, EcosystemsResponse, EcosystemDetail, StatsResponse, RepoSummary } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
 
@@ -80,6 +80,14 @@ export async function getStats(): Promise<StatsResponse> {
   const res = await fetch(`${API_BASE}/stats`);
   if (!res.ok) {
     throw new Error(`Stats request failed: ${res.status}`);
+  }
+  return res.json();
+}
+
+export async function getPopular(limit = 8): Promise<{ repos: RepoSummary[] }> {
+  const res = await fetch(`${API_BASE}/repos/popular?limit=${limit}`);
+  if (!res.ok) {
+    throw new Error(`Popular repos request failed: ${res.status}`);
   }
   return res.json();
 }

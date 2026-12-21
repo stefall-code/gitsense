@@ -94,7 +94,7 @@ func (h *DiscoveryHandler) Discover(c *gin.Context) {
 			if topics == nil {
 				topics = []string{}
 			}
-			c.JSON(http.StatusAccepted, &discovery.IndexingResponse{
+			indexing := &discovery.IndexingResponse{
 				Status: "indexing",
 				Repo: discovery.RepoSummary{
 					FullName:    stored.FullName,
@@ -104,7 +104,9 @@ func (h *DiscoveryHandler) Discover(c *gin.Context) {
 					Topics:      topics,
 				},
 				Message: "repository is being indexed, please retry shortly",
-			})
+			}
+			h.service.EnrichIndexing(c.Request.Context(), indexing)
+			c.JSON(http.StatusAccepted, indexing)
 			return
 		}
 
@@ -115,11 +117,13 @@ func (h *DiscoveryHandler) Discover(c *gin.Context) {
 			if notIndexed.Repo.Topics == nil {
 				notIndexed.Repo.Topics = []string{}
 			}
-			c.JSON(http.StatusAccepted, &discovery.IndexingResponse{
+			indexing := &discovery.IndexingResponse{
 				Status:  "indexing",
 				Repo:    notIndexed.Repo,
 				Message: "repository is being indexed, please retry shortly",
-			})
+			}
+			h.service.EnrichIndexing(c.Request.Context(), indexing)
+			c.JSON(http.StatusAccepted, indexing)
 			return
 		}
 
