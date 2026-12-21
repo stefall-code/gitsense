@@ -135,7 +135,7 @@ func main() {
 	recHandler := handler.NewRecommendationHandler(recommendationSvc)
 	ecoHandler := handler.NewEcosystemHandler(ecosystemSvc)
 	healthHandler := handler.NewHealthHandler(cacheClient)
-	adminHandler := handler.NewAdminHandler(collectorSvc, embeddingSvc, worker, graphBuilder, cfg.GitHub.Token != "")
+	adminHandler := handler.NewAdminHandler(collectorSvc, embeddingSvc, worker, graphBuilder, store, trendService, cfg.GitHub.Token != "")
 	searchSimilarHandler := handler.NewSearchSimilarHandler(embeddingSvc, recommendationSvc, classifier)
 	graphHandler := handler.NewGraphHandler(graphService, graphStore)
 	trendHandler := handler.NewTrendHandler(trendService)

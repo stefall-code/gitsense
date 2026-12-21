@@ -87,6 +87,49 @@ func (s *RepoStore) Upsert(ctx context.Context, repo *model.Repository) error {
 	return err
 }
 
+// UpdateMetadata 仅刷新仓库元数据（stars/topics/description/language/活跃时间）
+// 不触碰 readme/embedding/embedding_status，避免触发重新向量化
+func (s *RepoStore) UpdateMetadata(ctx context.Context, repo *model.Repository) error {
+	topicsJSON, err := json.Marshal(repo.Topics)
+	if err != nil {
+		return fmt.Errorf("marshal topics: %w", err)
+	}
+
+	_, err = s.pool.Exec(ctx, `
+		UPDATE repositories SET
+			description = $1,
+			language = $2,
+			stars = $3,
+			topics = $4,
+			last_activity_at = $5,
+			pushed_at = $6,
+			updated_at = NOW()
+		WHERE full_name = $7
+	`, repo.Description, repo.Language, repo.Stars, topicsJSON, repo.LastActivityAt, repo.PushedAt, repo.FullName)
+	return err
+}
+
+// ListTopFullNames 按 stars 降序获取 full_name 列表（轻量查询，不读 readme/embedding）
+func (s *RepoStore) ListTopFullNames(ctx context.Context, limit int) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT full_name FROM repositories ORDER BY stars DESC LIMIT $1
+	`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var names []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		names = append(names, name)
+	}
+	return names, rows.Err()
+}
+
 // UpdateEmbedding 更新仓库的 embedding 向量和状态（成功时重置 retry_count）
 func (s *RepoStore) UpdateEmbedding(ctx context.Context, fullName string, embedding *pgvector.Vector, status model.EmbeddingStatus) error {
 	_, err := s.pool.Exec(ctx, `

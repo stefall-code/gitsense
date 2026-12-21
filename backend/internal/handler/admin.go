@@ -5,11 +5,16 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
+	"strings"
+	"sync/atomic"
 
+	"github.com/gin-gonic/gin"
 	"github.com/gitsense/gitsense/backend/internal/graph"
 	"github.com/gitsense/gitsense/backend/internal/model"
+	"github.com/gitsense/gitsense/backend/internal/repository"
 	"github.com/gitsense/gitsense/backend/internal/service"
-	"github.com/gin-gonic/gin"
+	"github.com/gitsense/gitsense/backend/internal/trend"
 )
 
 // AdminHandler 处理管理接口
@@ -18,16 +23,21 @@ type AdminHandler struct {
 	embedding      *service.EmbeddingService
 	worker         *service.EmbeddingWorker
 	graphBuilder   *graph.BuilderWorker
+	store          *repository.RepoStore
+	trendSvc       *trend.Service
 	hasGitHubToken bool
+	refreshing     atomic.Bool
 }
 
 // NewAdminHandler 创建新的 AdminHandler
-func NewAdminHandler(collector *service.CollectorService, embedding *service.EmbeddingService, worker *service.EmbeddingWorker, graphBuilder *graph.BuilderWorker, hasGitHubToken bool) *AdminHandler {
+func NewAdminHandler(collector *service.CollectorService, embedding *service.EmbeddingService, worker *service.EmbeddingWorker, graphBuilder *graph.BuilderWorker, store *repository.RepoStore, trendSvc *trend.Service, hasGitHubToken bool) *AdminHandler {
 	return &AdminHandler{
 		collector:      collector,
 		embedding:      embedding,
 		worker:         worker,
 		graphBuilder:   graphBuilder,
+		store:          store,
+		trendSvc:       trendSvc,
 		hasGitHubToken: hasGitHubToken,
 	}
 }
@@ -130,5 +140,76 @@ func (h *AdminHandler) BuildGraph(c *gin.Context) {
 	c.JSON(http.StatusAccepted, gin.H{
 		"message":      "Graph build started in background",
 		"full_rebuild": req.FullRebuild,
+	})
+}
+
+// RefreshMetadata 处理 POST /admin/refresh-metadata?limit=N
+// 后台刷新 top N 仓库的元数据（stars/topics/活跃时间），完成后刷新趋势缓存
+func (h *AdminHandler) RefreshMetadata(c *gin.Context) {
+	limit := 1000
+	if v := c.Query("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n <= 0 {
+			c.JSON(http.StatusBadRequest, model.ErrorResponse{
+				Error: model.ErrorDetail{Code: "INVALID_REQUEST", Message: "limit must be a positive integer"},
+			})
+			return
+		}
+		limit = n
+	}
+	if limit > 5000 {
+		limit = 5000
+	}
+
+	// 防止并发触发多个刷新任务
+	if !h.refreshing.CompareAndSwap(false, true) {
+		c.JSON(http.StatusConflict, model.ErrorResponse{
+			Error: model.ErrorDetail{Code: "REFRESH_IN_PROGRESS", Message: "metadata refresh already running"},
+		})
+		return
+	}
+
+	names, err := h.store.ListTopFullNames(c.Request.Context(), limit)
+	if err != nil {
+		h.refreshing.Store(false)
+		c.JSON(http.StatusInternalServerError, model.ErrorResponse{
+			Error: model.ErrorDetail{Code: "INTERNAL_ERROR", Message: err.Error()},
+		})
+		return
+	}
+
+	go func() {
+		defer h.refreshing.Store(false)
+		bgCtx := context.Background()
+		var ok, failed int
+		for i, fullName := range names {
+			parts := strings.SplitN(fullName, "/", 2)
+			if len(parts) != 2 {
+				failed++
+				continue
+			}
+			if err := h.collector.RefreshMetadata(bgCtx, parts[0], parts[1]); err != nil {
+				failed++
+				log.Printf("[admin] refresh-metadata failed for %s: %v", fullName, err)
+			} else {
+				ok++
+			}
+			if (i+1)%100 == 0 {
+				log.Printf("[admin] refresh-metadata progress: %d/%d (ok=%d, failed=%d)", i+1, len(names), ok, failed)
+			}
+		}
+		log.Printf("[admin] refresh-metadata completed: total=%d, ok=%d, failed=%d", len(names), ok, failed)
+
+		// 元数据刷新后重算趋势缓存
+		for _, window := range []trend.TimeWindow{trend.Window7d, trend.Window30d} {
+			if err := h.trendSvc.RefreshCache(bgCtx, window); err != nil {
+				log.Printf("[admin] refresh trend cache (%s) error: %v", window, err)
+			}
+		}
+	}()
+
+	c.JSON(http.StatusAccepted, gin.H{
+		"status": "refreshing",
+		"total":  len(names),
 	})
 }

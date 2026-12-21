@@ -64,6 +64,42 @@ func (s *CollectorService) FetchAndStore(ctx context.Context, owner, name string
 	return repo, nil
 }
 
+// RefreshMetadata 刷新已入库仓库的元数据（仅 1 次 core API 调用，不重新拉 README）
+// 用于定期更新 stars/topics/活跃时间，使趋势分数反映最新活动
+func (s *CollectorService) RefreshMetadata(ctx context.Context, owner, name string) error {
+	repoInfo, err := s.client.FetchRepository(ctx, owner, name)
+	if err != nil {
+		return fmt.Errorf("fetch repository info: %w", err)
+	}
+
+	topics := repoInfo.Topics
+	if topics == nil {
+		topics = []string{}
+	}
+
+	var lastActivityAt, pushedAt *time.Time
+	if t, err := time.Parse(time.RFC3339, repoInfo.UpdatedAt); err == nil {
+		lastActivityAt = &t
+	}
+	if t, err := time.Parse(time.RFC3339, repoInfo.PushedAt); err == nil {
+		pushedAt = &t
+	}
+
+	repo := &model.Repository{
+		FullName:       repoInfo.FullName,
+		Description:    repoInfo.Description,
+		Language:       repoInfo.Language,
+		Stars:          repoInfo.Stars,
+		Topics:         topics,
+		LastActivityAt: lastActivityAt,
+		PushedAt:       pushedAt,
+	}
+	if err := s.store.UpdateMetadata(ctx, repo); err != nil {
+		return fmt.Errorf("update metadata: %w", err)
+	}
+	return nil
+}
+
 // fetchFromGitHub 完整采集：元信息 + README + Languages
 func (s *CollectorService) fetchFromGitHub(ctx context.Context, owner, name string) (*model.Repository, error) {
 	// 1. 获取仓库元信息

@@ -77,6 +77,7 @@ func Setup(
 	{
 		admin.POST("/seed", adminHandler.Seed)
 		admin.POST("/build-graph", adminHandler.BuildGraph)
+		admin.POST("/refresh-metadata", adminHandler.RefreshMetadata)
 
 		// Graph Metrics
 		admin.GET("/graph/metrics", graphHandler.GetGraphMetrics)
