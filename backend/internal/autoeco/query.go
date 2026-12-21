@@ -75,8 +75,9 @@ func (b *Builder) ListAutoEcosystems(ctx context.Context) (int, []AutoEcosystemS
 		return 0, nil, err
 	}
 
+	// 过滤 0-repo 长尾社区（仅 topics 无 repo 命中）；父社区 repo_count 为子社区之和，不会被误伤
 	rows, err := b.pool.Query(ctx,
-		`SELECT `+summaryColumns+` FROM auto_ecosystems WHERE build_version = $1 ORDER BY repo_count DESC`, version)
+		`SELECT `+summaryColumns+` FROM auto_ecosystems WHERE build_version = $1 AND repo_count > 0 ORDER BY repo_count DESC`, version)
 	if err != nil {
 		return 0, nil, err
 	}

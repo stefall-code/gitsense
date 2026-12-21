@@ -760,6 +760,63 @@ func (b *Builder) nameAllNodes(nodes []*ecoNode, graph *louvain.Graph) {
 			node.name = fmt.Sprintf("Community #%d", node.idx)
 		}
 	}
+
+	// G74 Step 6: 同名社区去重
+	b.dedupNodeNames(nodes)
+}
+
+// dedupNodeNames 同名社区去重（G74 Step 6）
+// 不同社区可能映射到同一规则名（如多个 "Frontend Framework"）。
+// 索引最小者保留原名，其余追加区分性 topic 后缀；仍冲突则追加 #索引。
+// 仅改 name，不改 ruleMapping，故不影响 Purity 与稳定性验证。
+func (b *Builder) dedupNodeNames(nodes []*ecoNode) {
+	byName := make(map[string][]int)
+	for _, n := range nodes {
+		byName[n.name] = append(byName[n.name], n.idx)
+	}
+
+	names := make([]string, 0, len(byName))
+	for name := range byName {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	taken := make(map[string]bool)
+	for _, name := range names {
+		idxs := byName[name]
+		sort.Ints(idxs)
+		lowerName := strings.ToLower(name)
+
+		for k, idx := range idxs {
+			n := nodes[idx]
+			// 第一个保留原名（除非原名已被其他组的后缀占用）
+			if k == 0 && !taken[name] {
+				taken[name] = true
+				continue
+			}
+
+			// 追加一个未出现在名称中的区分性 topic
+			newName := ""
+			for _, t := range n.topTopics {
+				if t == "" || strings.Contains(lowerName, t) {
+					continue
+				}
+				cand := name + " / " + t
+				if !taken[cand] {
+					newName = cand
+					break
+				}
+			}
+			if newName == "" {
+				newName = fmt.Sprintf("%s #%d", name, idx)
+			}
+			if taken[newName] {
+				newName = fmt.Sprintf("%s #%d.%d", name, idx, n.level)
+			}
+			taken[newName] = true
+			n.name = newName
+		}
+	}
 }
 
 // assignReposToLeaves 分配 repos 到叶节点社区
