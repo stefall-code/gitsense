@@ -804,6 +804,14 @@ func (b *Builder) assignReposToLeaves(ctx context.Context, nodes []*ecoNode, uni
 		return w
 	}
 
+	// 每个规则生态的叶社区列表（用于规则生态先验放置）
+	ecoNodes := make(map[string][]int)
+	for _, n := range nodes {
+		if !n.isSuper && n.ruleMapping != nil {
+			ecoNodes[*n.ruleMapping] = append(ecoNodes[*n.ruleMapping], n.idx)
+		}
+	}
+
 	for rows.Next() {
 		var repoID int
 		var topicsJSON []byte
@@ -854,6 +862,36 @@ func (b *Builder) assignReposToLeaves(ctx context.Context, nodes []*ecoNode, uni
 		sort.Ints(candidates)
 
 		repoEcos := ecoMap[repoID]
+
+		// 规则生态先验（G54）：repo 已有规则生态标签时，只在该生态的社区内放置。
+		// topic 重叠决定放哪个子社区；零重叠则放入该生态主社区（topics 最多的叶节点）。
+		if len(repoEcos) > 0 {
+			filtered := candidates[:0]
+			for _, idx := range candidates {
+				if nodes[idx].ruleMapping != nil && repoEcos[*nodes[idx].ruleMapping] {
+					filtered = append(filtered, idx)
+				}
+			}
+			if len(filtered) > 0 {
+				candidates = filtered
+			} else {
+				var ecoPool []int
+				for eco := range repoEcos {
+					ecoPool = append(ecoPool, ecoNodes[eco]...)
+				}
+				if len(ecoPool) > 0 {
+					main := ecoPool[0]
+					for _, idx := range ecoPool[1:] {
+						if len(nodes[idx].topics) > len(nodes[main].topics) ||
+							(len(nodes[idx].topics) == len(nodes[main].topics) && idx < main) {
+							main = idx
+						}
+					}
+					candidates = []int{main}
+				}
+			}
+		}
+
 		better := func(a, c int) bool {
 			aMatch := nodes[a].ruleMapping != nil && repoEcos[*nodes[a].ruleMapping]
 			cMatch := nodes[c].ruleMapping != nil && repoEcos[*nodes[c].ruleMapping]
